@@ -107,14 +107,14 @@ mean(df$value)
 ## Learn more
 
 - [Setting and changing
-  styles](https://krisanata.github.io/stylish/articles/styles.md): the
+  styles](https://krisanata.github.io/stylish/articles/styles.html): the
   style hierarchy, setting and changing styles, and other styles.
 - [Notes and
-  threads](https://krisanata.github.io/stylish/articles/notes.md):
+  threads](https://krisanata.github.io/stylish/articles/notes.html):
   notes, threads and replies.
 - [Computing and working with data
-  frames](https://krisanata.github.io/stylish/articles/dplyr.md):
+  frames](https://krisanata.github.io/stylish/articles/dplyr.html):
   computing with styled vectors, and conditional styling in tibbles.
 - [Extending
-  stylish](https://krisanata.github.io/stylish/articles/extending.md):
+  stylish](https://krisanata.github.io/stylish/articles/extending.html):
   custom rules for combining styles, with S7 subclasses.
