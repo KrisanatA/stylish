@@ -72,7 +72,7 @@ format_cells <- function(x) {
 # across the whole padded cell.
 style_cells <- function(text, s, width, general) {
   align <- s$cell$align$horizontal
-  explicit <- align %in% c("left", "right", "center")
+  explicit <- !is.na(align) & align != "general"
   # the padding pillar adds to line up decimal points, kept for "general"
   # alignment but outside the font styles; set alignments drop it
   plain <- cli::ansi_strip(text)
@@ -100,16 +100,38 @@ cell_extra <- function(s) {
   2L * has_border + any(has_note(s$note))
 }
 
-# Pad text to `width`: "left", "right" and "center" as given; otherwise
-# ("general" or unset) as `general`: numbers to the right and text to the
-# left, as in a spreadsheet, or the alignment pillar chose.
+# Pad text to `width` following the horizontal alignment (see align_as()).
 pad_align <- function(text, width, align, general) {
-  align <- ifelse(align %in% c("left", "right", "center"), align, general)
+  align <- align_as(align, general)
   out <- text
+  # "fill" repeats the value across the cell
+  fill <- align == "fill" & cli::ansi_nchar(text) > 0L
+  if (any(fill)) {
+    reps <- ceiling(width / cli::ansi_nchar(text[fill]))
+    out[fill] <- cli::ansi_substr(strrep(text[fill], reps), 1L, width)
+    align[fill] <- "left"
+  }
+  align[align == "fill"] <- "left"
   for (a in c("left", "right", "center")) {
     i <- align == a
-    out[i] <- cli::ansi_align(text[i], width, align = a)
+    out[i] <- cli::ansi_align(out[i], width, align = a)
   }
+  out
+}
+
+# How each horizontal alignment is drawn on one line: "left", "right",
+# "center" and "fill" as given; "center_continuous" (centred across empty
+# neighbouring cells) and "distributed" as "center"; "justify" (spread over
+# several lines) as "left"; "general" or unset as `general`: numbers to the
+# right and text to the left, as in a spreadsheet, or the alignment pillar
+# chose.
+align_as <- function(align, general) {
+  drawn <- c(
+    left = "left", right = "right", center = "center", fill = "fill",
+    center_continuous = "center", distributed = "center", justify = "left"
+  )
+  out <- unname(drawn[align])
+  out[is.na(out)] <- general
   out
 }
 

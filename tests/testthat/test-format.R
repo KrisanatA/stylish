@@ -194,3 +194,25 @@ test_that("only SGR codes that cli and fansi both handle are emitted", {
   # fansi, which renders output for pkgdown, warns about these
   expect_false(any(grepl("\033\\[(4:|58;|7[34]m)", cells)))
 })
+
+test_that("other horizontal alignments are drawn as the nearest on one line", {
+  local_reproducible_output(crayon = FALSE)
+  x <- new_style(
+    c("ab", "-", "x", "y", "z", "", "abcdef"),
+    cell = list(align = list(horizontal = c(
+      "fill", "fill", "center_continuous", "distributed", "justify", "fill", "general"
+    )))
+  )
+  expect_equal(
+    format_cells(x),
+    c("ababab", "------", "   x  ", "   y  ", "z     ", "      ", "abcdef")
+  )
+})
+
+test_that("fill alignment repeats the styled value", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style("ab", font = list(bold = TRUE), cell = list(align = list(horizontal = "fill")))
+  cell <- style_cells("ab", style(x), 5L, "left")
+  expect_equal(cli::ansi_strip(cell), "ababa")
+  expect_match(cell, "\033[1m", fixed = TRUE)
+})
