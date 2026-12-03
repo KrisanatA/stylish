@@ -216,3 +216,20 @@ test_that("fill alignment repeats the styled value", {
   expect_equal(cli::ansi_strip(cell), "ababa")
   expect_match(cell, "\033[1m", fixed = TRUE)
 })
+
+test_that("neighbouring left and right borders touch when printed", {
+  local_reproducible_output(crayon = FALSE, unicode = TRUE)
+  x <- new_style(c(12.1, 13.4, 99), cell = list(border = list(style = "thin")))
+  out <- capture.output(print(x))
+  expect_equal(out[[2]], "[1] │12.1││13.4││99.0│")
+
+  # without borders, cells are separated by a space as before
+  y <- new_style(c(12.1, 13.4, 99))
+  expect_equal(capture.output(print(y))[[2]], "[1] 12.1 13.4 99.0")
+})
+
+test_that("the note marker sits inside the right border", {
+  local_reproducible_output(crayon = FALSE, unicode = TRUE)
+  x <- new_style(c(1, 2), cell = list(border = list(style = "thin")), note = c(NA, "check"))
+  expect_equal(format_cells(x), c("│1 │", "│2*│"))
+})

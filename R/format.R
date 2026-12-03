@@ -29,13 +29,16 @@ print.stylish <- function(x, ...) {
   text <- format_cells(x)
   width <- max(cli::ansi_nchar(text), 1L)
   text <- cli::ansi_align(text, width, align = "left")
+  # with left/right borders, cells touch: a missing border is already a
+  # space, and neighbouring borders draw a line twice as thick (e.g. "||")
+  sep <- if (has_side_borders(style(x))) "" else " "
   index <- paste0("[", seq_len(n), "]")
-  per_line <- max(1L, (cli::console_width() - max(nchar(index)) - 1L) %/% (width + 1L))
+  per_line <- max(1L, (cli::console_width() - max(nchar(index)) - 1L) %/% (width + nchar(sep)))
   for (start in seq(1L, n, by = per_line)) {
     i <- start:min(n, start + per_line - 1L)
     cat(
       formatC(index[[start]], width = max(nchar(index))), " ",
-      paste(text[i], collapse = " "), "\n",
+      paste(text[i], collapse = sep), "\n",
       sep = ""
     )
   }
@@ -84,20 +87,23 @@ style_cells <- function(text, s, width, general) {
   text <- paste0(strrep(" ", lead), style_font(core, s), strrep(" ", trail))
   text <- pad_align(text, width, align, general)
   text <- style_cell(text, s)
-  text <- add_borders(text, s$cell$border)
+  # the note marker sits inside the right border, like a spreadsheet's note
+  # indicator in the cell's corner, so neighbouring borders can touch
   marked <- has_note(s$note)
   text[marked] <- paste0(text[marked], cli::col_grey("*"))
   text[!marked & any(marked)] <- paste0(text[!marked & any(marked)], " ")
-  text
+  add_borders(text, s$cell$border)
 }
 
 # The columns style_cells() adds around the padded value: one on each side
 # for borders, one for the note marker.
 cell_extra <- function(s) {
+  2L * has_side_borders(s) + any(has_note(s$note))
+}
+
+has_side_borders <- function(s) {
   border <- s$cell$border
-  has_border <- any(border_char(border$left$style) != "") ||
-    any(border_char(border$right$style) != "")
-  2L * has_border + any(has_note(s$note))
+  any(border_char(border$left$style) != "") || any(border_char(border$right$style) != "")
 }
 
 # Pad text to `width` following the horizontal alignment (see align_as()).
