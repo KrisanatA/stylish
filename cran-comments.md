@@ -5,6 +5,7 @@
   * macOS-latest (release)
   * windows-latest (release)
   * ubuntu-latest (devel, release, oldrel-1)
+* win-builder (devel)
 
 ## R CMD check results
 
