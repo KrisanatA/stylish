@@ -7,12 +7,21 @@
 \description{
 Attach cell-level formatting (fonts, alignment, fills, borders) and note threads to any vector. Styled vectors behave like their underlying data in computations, keep their styles through subsetting, combining and data frame verbs, and print with their styles in the console.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/KrisanatA/stylish}
+  \item \url{https://krisanata.github.io/stylish/}
+  \item Report bugs at \url{https://github.com/KrisanatA/stylish/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: Krisanat Anukarnsakulchularp \email{Krisanat.Anukarnsakulchularp1@monash.edu}
+\strong{Maintainer}: Krisanat Anukarnsakulchularp \email{krisanat.anu@gmail.com} (\href{https://orcid.org/0009-0008-5638-7124}{ORCID}) [copyright holder]
 
 Authors:
 \itemize{
-  \item Krisanat Anukarnsakulchularp \email{Krisanat.Anukarnsakulchularp1@monash.edu}
+  \item Krisanat Anukarnsakulchularp \email{krisanat.anu@gmail.com} (\href{https://orcid.org/0009-0008-5638-7124}{ORCID}) [copyright holder]
   \item Mitchell O'Hara-Wild \email{mail@mitchelloharawild.com} (\href{https://orcid.org/0000-0001-6729-7695}{ORCID})
 }
 
