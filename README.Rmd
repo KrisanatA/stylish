@@ -53,4 +53,10 @@ x[3]
 style(x)$cell$fill
 ```
 
+`add_style()` changes some styles and keeps the rest.
+
+```{r add}
+add_style(x, font = list(italic = TRUE))
+```
+
 See `vignette("stylish")` for a full introduction.

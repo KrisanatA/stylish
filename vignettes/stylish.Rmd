@@ -115,6 +115,14 @@ style(z)$note <- "checked"
 z
 ```
 
+To set several styles at once and keep the others, use `add_style()`. It takes the same arguments as `new_style()`, but changes only the properties it is given, where `new_style()` replaces every style.
+
+```{r add-style}
+y2 <- add_style(y, cell = list(fill = "yellow", border = list(style = "thin")))
+y2$cell$fill
+y2$font$bold
+```
+
 Styles follow the elements through subsetting, `c()`, `rep()`, `rev()` and `unique()`, and `[<-` with a styled value copies its styles.
 
 ```{r subset}
@@ -205,7 +213,21 @@ style(big$value)$cell$fill
 bind_rows(df, df[1, ])
 ```
 
-Equality, ordering and grouping use the data alone, so styles never split groups or change a sort.
+Equality, ordering and grouping use the data alone, so styles never split groups or change a sort: `arrange()` orders numbers, text, factors and dates as it would without styles.
+
+To style the rows that meet a condition, combine `add_style()` with `if_else()` or `case_when()`. Base `ifelse()` drops styles, because its result is built from the plain logical condition.
+
+```{r highlight}
+df <- df |> mutate(value = if_else(value > 2, add_style(value, font = list(bold = TRUE)), value))
+df$value$font$bold
+```
+
+Styles can be used in conditions too. Unset styles are `NA`, which `filter()` drops, so use `%in%` to keep them.
+
+```{r filter-style}
+df |> filter(value$font$bold)
+df |> filter(!value$font$bold %in% TRUE)
+```
 
 ## Extending
 

@@ -64,4 +64,14 @@ style(x)$cell$fill
 #> [1] NA        NA        "#FFFF00"
 ```
 
+`add_style()` changes some styles and keeps the rest.
+
+``` r
+add_style(x, font = list(italic = TRUE))
+#> <stylish<dbl>[3]>
+#> [1] 12.1  13.4  99.0*
+#> # Notes:
+#> #   [3] Sensor fault?
+```
+
 See `vignette("stylish")` for a full introduction.
