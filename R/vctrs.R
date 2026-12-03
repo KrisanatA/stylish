@@ -10,7 +10,7 @@
 vec_proxy.stylish <- function(x, ...) {
   data <- unstyle(x)
   n <- vctrs::vec_size(data)
-  vctrs::new_data_frame(list(data = data, style = style_to_df(x@style, n)), n = n)
+  vctrs::new_data_frame(list(data = data, style = style_to_df(style(x), n)), n = n)
 }
 
 #' @export
@@ -36,7 +36,7 @@ vec_proxy_order.stylish <- function(x, ...) {
 #' @export
 vec_ptype2.stylish.stylish <- function(x, y, ...) {
   data <- vctrs::vec_ptype2(unstyle(x), unstyle(y), ...)
-  style <- combine_rows(list(slice_style(x@style, 0L), slice_style(y@style, 0L)), c(0L, 0L))
+  style <- combine_rows(list(slice_style(style(x), 0L), slice_style(style(y), 0L)), c(0L, 0L))
   new_stylish(data, style, like = x)
 }
 
@@ -45,7 +45,7 @@ vec_cast.stylish.stylish <- function(x, to, ...) {
   data <- vctrs::vec_cast(unstyle(x), unstyle(to), ...)
   n <- vctrs::vec_size(data)
   # add the styles `to` has and `x` lacks (from `other`), unset
-  style <- map2_leaves(to@style, x@style, function(proto, leaf) {
+  style <- map2_leaves(style(to), style(x), function(proto, leaf) {
     leaf %||% vctrs::vec_init(proto, n)
   })
   new_stylish(data, style, like = to)
@@ -87,7 +87,7 @@ ptype2_stylish_plain <- function(x, y, ...) {
 cast_plain_to_stylish <- function(x, to, ...) {
   data <- vctrs::vec_cast(x, unstyle(to), ...)
   n <- vctrs::vec_size(data)
-  new_stylish(data, map_leaves(to@style, function(proto) vctrs::vec_init(proto, n)), like = to)
+  new_stylish(data, map_leaves(style(to), function(proto) vctrs::vec_init(proto, n)), like = to)
 }
 
 stylish_plain_types <- c("logical", "integer", "double", "character", "factor", "Date", "POSIXct")

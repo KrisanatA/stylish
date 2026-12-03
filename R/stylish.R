@@ -1,14 +1,19 @@
 # The stylish class --------------------------------------------------------------
 #
 # A stylish vector wraps the data: the object *is* the data (any vector:
-# numbers, text, factors, dates, ...) with a `style` S7 property alongside.
+# numbers, text, factors, dates, ...) with its styles as S7 properties.
 # Its class is c("stylish", <the data's own classes>, "S7_object"), so
 # methods for the data (format.Date, levels(), as.character.factor, lm(),
 # ...) keep working, and the data's attributes are kept.
 #
-# All styles live in the one `style` property (a nested list, see
-# R/schema.R), so styles nest freely and extra styles (`other`) need no new
-# properties.
+# The properties are the four parts of a style (see R/schema.R):
+#   @aes    how the value is drawn: font, align
+#   @cell   the box around it: fill, border
+#   @note   a stylish_note vector of note threads
+#   @other  any other styles, unvalidated
+# Each is stored as an attribute of the same name. Internally the code works
+# on the style list that style() gathers from them, and new_stylish() splits
+# it back.
 
 # The parent of the S7 class: an S3 class whose "constructor" accepts any
 # vector, so the stylish class can wrap data of any type. The class is
@@ -22,26 +27,54 @@ stylish <- new_class(
   "stylish",
   parent = stylish_data,
   package = NULL,
-  properties = list(style = class_list),
-  constructor = function(.data = logical(), style = list()) {
+  properties = list(
+    aes = new_property(class_list, validator = function(value) {
+      check_part_names(value, "aes")
+    }),
+    cell = new_property(class_list, validator = function(value) {
+      check_part_names(value, "cell")
+    }),
+    note = new_S3_class("stylish_note"),
+    other = class_list
+  ),
+  constructor = function(.data = logical(), aes = list(), cell = list(),
+                         note = NULL, other = list()) {
     .data <- unstyle(.data)
+    style <- as_style(
+      list(aes = aes, cell = cell, note = note, other = other),
+      vctrs::vec_size(.data)
+    )
     # marked as the S3 parent for new_object(); the data's own classes are
     # restored below
     parent <- structure(.data, class = c("stylish_data", oldClass(.data)))
-    obj <- new_object(parent, style = as_style(style, vctrs::vec_size(.data)))
+    obj <- new_object(
+      parent,
+      aes = style$aes, cell = style$cell, note = style$note, other = style$other
+    )
     class(obj) <- c("stylish", oldClass(.data), "S7_object")
     obj
   },
   validator = function(self) {
     n <- vctrs::vec_size(unstyle(self))
-    sizes <- unlist(map_leaves(self@style, vctrs::vec_size))
+    sizes <- unlist(map_leaves(style(self), vctrs::vec_size))
     bad <- names(sizes)[sizes != n]
     if (length(bad) > 0L) {
-      paste0("@style must have one value per element (", n, ") for every style; ",
-             "not for ", paste(bad, collapse = ", "), ".")
+      paste0("Every style must have one value per element (", n, "), ",
+             "not ", paste(gsub(".", "$", bad, fixed = TRUE), collapse = ", "), ". ",
+             "Use `style(x)$... <- value` to recycle a single value.")
     }
   }
 )
+
+style_parts <- c("aes", "cell", "note", "other")
+
+# The standard groups of a part, as the property validators check them.
+check_part_names <- function(value, part) {
+  expected <- names(style_schema()[[part]])
+  if (!identical(names(value), expected)) {
+    paste0("must have groups ", paste(expected, collapse = ", "), ".")
+  }
+}
 
 # A stylish vector of `data` with a complete `style` (as made by as_style()).
 # Builds the object directly (as new_object() would, without the
@@ -60,7 +93,9 @@ new_stylish <- function(data, style, like = NULL) {
   for (nm in names(s7)) {
     attr(data, nm) <- s7[[nm]]
   }
-  attr(data, "style") <- style
+  for (part in style_parts) {
+    attr(data, part) <- style[[part]]
+  }
   class(data) <- c(prefix, oldClass(data), "S7_object")
   data
 }
@@ -171,7 +206,7 @@ new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list(
 #' @export
 style <- function(x) {
   if (is_stylish(x)) {
-    return(x@style)
+    return(list(aes = x@aes, cell = x@cell, note = x@note, other = x@other))
   }
   as_style(list(), vctrs::vec_size(x))
 }
@@ -188,7 +223,9 @@ unstyle <- function(x) {
   if (!inherits(x, "stylish")) {
     return(x)
   }
-  attr(x, "style") <- NULL
+  for (part in style_parts) {
+    attr(x, part) <- NULL
+  }
   for (nm in names(s7_attributes(x))) {
     attr(x, nm) <- NULL
   }
@@ -214,13 +251,13 @@ is_stylish <- function(x) {
     return(x)
   }
   idx <- vctrs::vec_as_location(i, vctrs::vec_size(data), names = names(data))
-  new_stylish(data[idx], slice_style(x@style, idx), like = x)
+  new_stylish(data[idx], slice_style(style(x), idx), like = x)
 }
 
 #' @export
 `[<-.stylish` <- function(x, i, value) {
   data <- unstyle(x)
-  style <- x@style
+  style <- style(x)
   idx <- if (missing(i)) {
     seq_along(data)
   } else if (is.numeric(i) && all(i > 0, na.rm = TRUE)) {
@@ -234,7 +271,7 @@ is_stylish <- function(x) {
   style <- grow_style(style, n)
   if (is_stylish(value)) {
     new <- vctrs::vec_recycle(value, length(idx))
-    style <- map2_leaves(style, slice_style(new@style, seq_along(idx)), function(old, new) {
+    style <- map2_leaves(style, slice_style(style(new), seq_along(idx)), function(old, new) {
       if (is.null(old)) {
         old <- vctrs::vec_init(new, n)
       }

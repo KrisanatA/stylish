@@ -42,7 +42,7 @@ test_that("unstyle returns plain data and is a no-op on plain vectors", {
   expect_identical(unstyle(1:3), 1:3)
   x <- new_style(1:3, aes = list(font = list(bold = TRUE)))
   expect_identical(unstyle(x), 1:3)
-  expect_null(attr(unstyle(x), "style"))
+  expect_null(attr(unstyle(x), "aes"))
   expect_false(is_stylish(unstyle(x)))
 })
 
@@ -179,15 +179,29 @@ test_that("str() marks stylish vectors", {
 })
 
 test_that("the stylish() class constructor and subclasses work", {
-  x <- stylish(factor(c("a", "b")), style = list(note = "n"))
+  x <- stylish(factor(c("a", "b")), note = "n")
   expect_true(is_stylish(x))
   expect_s3_class(x, "factor")
   expect_equal(levels(x), c("a", "b"))
 
   tagged <- S7::new_class("tagged", parent = stylish, package = NULL)
-  y <- tagged(c(1, 2), style = list(cell = list(fill = "red")))
+  y <- tagged(c(1, 2), cell = list(fill = "red"))
   expect_true(is_stylish(y))
   expect_equal(unstyle(y + 1), c(2, 3))
   expect_s3_class(y + 1, "tagged")
   expect_s3_class(y[1], "tagged")
+})
+
+test_that("styles are separate S7 properties", {
+  x <- new_style(1:2, aes = list(font = list(bold = TRUE)), cell = list(fill = "red"),
+                 note = c("a", NA), other = list(locked = TRUE))
+  expect_equal(x@aes$font$bold, c(TRUE, TRUE))
+  expect_equal(x@cell$fill, c("#FF0000", "#FF0000"))
+  expect_s3_class(x@note, "stylish_note")
+  expect_equal(x@other$locked, c(TRUE, TRUE))
+  expect_identical(style(x), list(aes = x@aes, cell = x@cell, note = x@note, other = x@other))
+  expect_setequal(names(S7::S7_class(x)@properties), c("aes", "cell", "note", "other"))
+  expect_error(x@note <- "plain text")
+  expect_error(x@aes <- list(font = list()))
+  expect_error(x@cell <- list(fill = "red"))
 })

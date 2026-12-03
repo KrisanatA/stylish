@@ -223,11 +223,11 @@ library(S7)
 tagged <- new_class("tagged", parent = stylish)
 
 method(combine_styles, list(tagged, tagged)) <- function(x, y, ...) {
-  s <- x@style
+  s <- style(x)
   s$other$op <- rep("computed", length(unstyle(x)))
   s
 }
 
-t1 <- tagged(c(1, 2), style = style(new_style(1:2)))
+t1 <- tagged(c(1, 2), aes = list(font = list(bold = TRUE)))
 style(t1 + t1)$other$op
 ```

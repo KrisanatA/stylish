@@ -8,8 +8,6 @@
 new_style(x, aes = list(), cell = list(), note = NULL, other = list())
 }
 \arguments{
-\item{x}{A vector.}
-
 \item{aes}{A list of styles for the value: \code{font} and \code{align} (see
 below).}
 
@@ -22,6 +20,8 @@ below).}
 \code{text} column and optionally \code{author} and \code{time}.}
 
 \item{other}{A named list of any other styles (e.g. \code{list(locked = TRUE)}), which are kept with the data but not validated or shown.}
+
+\item{x}{A vector.}
 }
 \value{
 A \code{stylish} vector.

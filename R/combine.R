@@ -36,15 +36,15 @@ NULL
 combine_styles <- new_generic("combine_styles", c("x", "y"))
 
 method(combine_styles, list(stylish, stylish)) <- function(x, y, ...) {
-  map2_leaves(x@style, y@style, keep_matching)
+  map2_leaves(style(x), style(y), keep_matching)
 }
 
 method(combine_styles, list(stylish, class_any)) <- function(x, y, ...) {
-  x@style
+  style(x)
 }
 
 method(combine_styles, list(class_any, stylish)) <- function(x, y, ...) {
-  y@style
+  style(y)
 }
 
 # Element by element: the value where both agree, unset where they differ.
@@ -76,7 +76,7 @@ Ops.stylish <- function(e1, e2) {
   }
   n <- vctrs::vec_size(value)
   if (unary) {
-    return(new_stylish(value, recycle_stylish(e1, n)@style, like = e1))
+    return(new_stylish(value, style(recycle_stylish(e1, n)), like = e1))
   }
   if (is_stylish(e1)) e1 <- recycle_stylish(e1, n)
   if (is_stylish(e2)) e2 <- recycle_stylish(e2, n)
@@ -94,7 +94,7 @@ Math.stylish <- function(x, ...) {
   if (vctrs::vec_size(value) != vctrs::vec_size(unstyle(x))) {
     return(value)
   }
-  new_stylish(value, x@style, like = x)
+  new_stylish(value, style(x), like = x)
 }
 
 #' @export

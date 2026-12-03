@@ -39,7 +39,7 @@ print.stylish <- function(x, ...) {
       sep = ""
     )
   }
-  notes <- format(x@style$note)
+  notes <- format(style(x)$note)
   has <- !is.na(notes)
   if (any(has)) {
     cat(cli::col_grey("# Notes:"), "\n", sep = "")
@@ -56,7 +56,7 @@ format_cells <- function(x, mark_notes = TRUE) {
   # unpadded, so pad_align() can align each value
   text <- format(unstyle(x), trim = TRUE, justify = "none")
   text[is.na(text)] <- "NA"
-  s <- x@style
+  s <- style(x)
   width <- max(nchar(text, type = "width"), 0L)
   align <- s$aes$align$horizontal
   text <- pad_align(text, width, align, unstyle(x))
