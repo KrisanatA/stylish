@@ -99,6 +99,14 @@ style(y)$cell$fill
 style(y)$aes$font$bold
 ```
 
+`x$aes`, `x$cell`, `x$note` and `x$other` are shortcuts for `style(x)$aes` and so on, both to read and to change styles. They recycle and validate in the same way. The S7 properties `x@aes`, `x@cell`, `x@note` and `x@other` hold the same values, but assigning through `@` doesn't recycle, so prefer `$` for changes.
+
+```{r change-dollar}
+y$aes$font$italic <- TRUE
+y$aes$font$italic
+y@cell$fill
+```
+
 Assigning to a plain vector turns it into a styled one, and assigning the whole list replaces all styles.
 
 ```{r change-plain}

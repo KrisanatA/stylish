@@ -205,3 +205,35 @@ test_that("styles are separate S7 properties", {
   expect_error(x@aes <- list(font = list()))
   expect_error(x@cell <- list(fill = "red"))
 })
+
+test_that("$ and $<- get and set style parts", {
+  x <- new_style(1:3, aes = list(font = list(bold = TRUE)), note = c("a", NA, NA))
+  expect_identical(x$aes, style(x)$aes)
+  expect_equal(x$aes$font$bold, rep(TRUE, 3))
+  expect_identical(x$note, style(x)$note)
+  expect_identical(x$cell, x@cell)
+  expect_identical(x$other, list())
+
+  # a single value recycles and is validated
+  x$aes$font$bold <- FALSE
+  expect_equal(x@aes$font$bold, rep(FALSE, 3))
+  x$cell$fill <- "red"
+  expect_equal(style(x)$cell$fill, rep("#FF0000", 3))
+  x$note <- "checked"
+  expect_equal(format(x$note), rep("checked", 3))
+  x$other$locked <- c(TRUE, FALSE, TRUE)
+  expect_equal(x@other$locked, c(TRUE, FALSE, TRUE))
+  expect_error(x$cell$fill <- c("red", "blue"), "length 1 or 3")
+  expect_equal(unstyle(x), 1:3)
+
+  expect_error(x$font, "not a part of a style")
+  expect_error(x$font <- 1, "not a part of a style")
+})
+
+test_that("$ falls through to list data for other names", {
+  x <- new_style(list(a = 1, b = 2))
+  expect_equal(x$a, 1)
+  x$b <- 3
+  expect_true(is_stylish(x))
+  expect_equal(unstyle(x)$b, 3)
+})

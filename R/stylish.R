@@ -188,6 +188,10 @@ new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list(
 #' turns a plain vector into a [stylish][new_style] one. Change a single
 #' style with e.g. `style(x)$cell$fill <- "red"`.
 #'
+#' `x$aes`, `x$cell`, `x$note` and `x$other` are shortcuts for
+#' `style(x)$aes` and so on, both to get and to set: `x$cell$fill <- "red"`
+#' recycles and validates like `style<-`.
+#'
 #' `unstyle()` returns the data without its styles.
 #'
 #' @param x A vector.
@@ -199,6 +203,7 @@ new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list(
 #' style(x)$aes$font$bold
 #'
 #' style(x)$cell$fill <- c("red", NA, NA)
+#' x$aes$font$italic <- TRUE
 #' style(x)$note <- "checked"
 #' x
 #'
@@ -294,6 +299,43 @@ grow_style <- function(style, n) {
     }
     leaf
   })
+}
+
+#' @rdname style
+#' @param name A part of the style: `aes`, `cell`, `note` or `other`.
+#' @export
+`$.stylish` <- function(x, name) {
+  if (name %in% style_parts) {
+    return(style(x)[[name]])
+  }
+  data <- unstyle(x)
+  if (is.recursive(data)) {
+    return(data[[name, exact = FALSE]])
+  }
+  cli::cli_abort(c(
+    "{.code ${name}} is not a part of a style.",
+    "i" = "Use {.or {.code ${style_parts}}}."
+  ))
+}
+
+#' @rdname style
+#' @export
+`$<-.stylish` <- function(x, name, value) {
+  if (name %in% style_parts) {
+    s <- style(x)
+    s[[name]] <- value
+    style(x) <- s
+    return(x)
+  }
+  data <- unstyle(x)
+  if (!is.recursive(data)) {
+    cli::cli_abort(c(
+      "{.code ${name}} is not a part of a style.",
+      "i" = "Use {.or {.code ${style_parts}}}."
+    ))
+  }
+  data[[name]] <- value
+  new_stylish(data, style(x), like = x)
 }
 
 #' @export
