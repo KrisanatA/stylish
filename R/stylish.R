@@ -43,11 +43,20 @@ stylish <- new_class(
 # A stylish vector of `data` with a complete `style` (as made by as_style()).
 # Builds the object directly (as new_object() would, without the
 # validator), as it is called for every subset and operation.
-new_stylish <- function(data, style) {
+# `like` is a stylish vector whose S7 class (e.g. a subclass of stylish) the
+# result keeps.
+new_stylish <- function(data, style, like = NULL) {
   data <- unstyle(data)
+  prefix <- "stylish"
+  s7_class <- stylish
+  if (is_stylish(like)) {
+    cls <- class(like)
+    prefix <- cls[seq_len(match("stylish", cls))]
+    s7_class <- attr(like, "S7_class") %||% stylish
+  }
   attr(data, "style") <- style
-  attr(data, "S7_class") <- stylish
-  class(data) <- c("stylish", oldClass(data), "S7_object")
+  attr(data, "S7_class") <- s7_class
+  class(data) <- c(prefix, oldClass(data), "S7_object")
   data
 }
 
@@ -151,7 +160,7 @@ style <- function(x) {
 #' @rdname style
 #' @export
 `style<-` <- function(x, value) {
-  new_stylish(x, as_style(value, vctrs::vec_size(unstyle(x))))
+  new_stylish(x, as_style(value, vctrs::vec_size(unstyle(x))), like = x)
 }
 
 #' @rdname style
@@ -162,7 +171,9 @@ unstyle <- function(x) {
   }
   attr(x, "style") <- NULL
   attr(x, "S7_class") <- NULL
-  cls <- setdiff(oldClass(x), c("stylish", "S7_object"))
+  # drop the stylish class and its subclasses, keeping the data's classes
+  cls <- oldClass(x)
+  cls <- setdiff(cls[-seq_len(match("stylish", cls))], c("stylish_data", "S7_object"))
   class(x) <- if (length(cls) > 0L) cls else NULL
   x
 }
@@ -182,7 +193,7 @@ is_stylish <- function(x) {
     return(x)
   }
   idx <- vctrs::vec_as_location(i, vctrs::vec_size(data), names = names(data))
-  new_stylish(data[idx], slice_style(x@style, idx))
+  new_stylish(data[idx], slice_style(x@style, idx), like = x)
 }
 
 #' @export
@@ -214,7 +225,7 @@ is_stylish <- function(x) {
     value <- unstyle(value)
   }
   data[idx] <- value
-  new_stylish(data, style)
+  new_stylish(data, style, like = x)
 }
 
 grow_style <- function(style, n) {
@@ -238,7 +249,7 @@ c.stylish <- function(...) {
   sizes <- vapply(dots, vctrs::vec_size, integer(1))
   styles <- lapply(dots, style)
   data <- do.call(c, lapply(dots, unstyle))
-  new_stylish(data, combine_rows(styles, sizes))
+  new_stylish(data, combine_rows(styles, sizes), like = dots[[1]])
 }
 
 #' @export

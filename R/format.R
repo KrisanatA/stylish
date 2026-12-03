@@ -127,11 +127,11 @@ add_borders <- function(text, border) {
 
 border_char <- function(style) {
   chars <- c(
-    thin = "│", hair = "│", dotted = "┊", dashed = "┆",
-    dash_dot = "┆", dash_dot_dot = "┆", slant_dash_dot = "┆",
-    medium = "┃", thick = "┃", medium_dashed = "┇",
-    medium_dash_dot = "┇", medium_dash_dot_dot = "┇",
-    double = "║"
+    thin = "\u2502", hair = "\u2502", dotted = "\u250a", dashed = "\u2506",
+    dash_dot = "\u2506", dash_dot_dot = "\u2506", slant_dash_dot = "\u2506",
+    medium = "\u2503", thick = "\u2503", medium_dashed = "\u2507",
+    medium_dash_dot = "\u2507", medium_dash_dot_dot = "\u2507",
+    double = "\u2551"
   )
   out <- unname(chars[style])
   out[is.na(out)] <- ""

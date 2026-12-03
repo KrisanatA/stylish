@@ -76,11 +76,11 @@ Ops.stylish <- function(e1, e2) {
   }
   n <- vctrs::vec_size(value)
   if (unary) {
-    return(new_stylish(value, recycle_stylish(e1, n)@style))
+    return(new_stylish(value, recycle_stylish(e1, n)@style, like = e1))
   }
   if (is_stylish(e1)) e1 <- recycle_stylish(e1, n)
   if (is_stylish(e2)) e2 <- recycle_stylish(e2, n)
-  new_stylish(value, combine_styles(e1, e2))
+  new_stylish(value, combine_styles(e1, e2), like = if (is_stylish(e1)) e1 else e2)
 }
 
 # Let Ops.stylish handle stylish operands even when the other operand has
@@ -94,7 +94,7 @@ Math.stylish <- function(x, ...) {
   if (vctrs::vec_size(value) != vctrs::vec_size(unstyle(x))) {
     return(value)
   }
-  new_stylish(value, x@style)
+  new_stylish(value, x@style, like = x)
 }
 
 #' @export

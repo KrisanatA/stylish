@@ -15,7 +15,7 @@ vec_proxy.stylish <- function(x, ...) {
 
 #' @export
 vec_restore.stylish <- function(x, to, ...) {
-  new_stylish(x$data, df_to_style(x$style))
+  new_stylish(x$data, df_to_style(x$style), like = to)
 }
 
 #' @export
@@ -37,7 +37,7 @@ vec_proxy_order.stylish <- function(x, ...) {
 vec_ptype2.stylish.stylish <- function(x, y, ...) {
   data <- vctrs::vec_ptype2(unstyle(x), unstyle(y), ...)
   style <- combine_rows(list(slice_style(x@style, 0L), slice_style(y@style, 0L)), c(0L, 0L))
-  new_stylish(data, style)
+  new_stylish(data, style, like = x)
 }
 
 #' @export
@@ -48,7 +48,7 @@ vec_cast.stylish.stylish <- function(x, to, ...) {
   style <- map2_leaves(to@style, x@style, function(proto, leaf) {
     leaf %||% vctrs::vec_init(proto, n)
   })
-  new_stylish(data, style)
+  new_stylish(data, style, like = to)
 }
 
 #' @export
@@ -80,13 +80,14 @@ df_to_style <- function(df) {
 # styles. Registered in .onLoad() for the common data types, both ways round.
 ptype2_stylish_plain <- function(x, y, ...) {
   data <- vctrs::vec_ptype2(unstyle(x), unstyle(y), ...)
-  new_stylish(data, slice_style(style(if (is_stylish(x)) x else y), 0L))
+  like <- if (is_stylish(x)) x else y
+  new_stylish(data, slice_style(style(like), 0L), like = like)
 }
 
 cast_plain_to_stylish <- function(x, to, ...) {
   data <- vctrs::vec_cast(x, unstyle(to), ...)
   n <- vctrs::vec_size(data)
-  new_stylish(data, map_leaves(to@style, function(proto) vctrs::vec_init(proto, n)))
+  new_stylish(data, map_leaves(to@style, function(proto) vctrs::vec_init(proto, n)), like = to)
 }
 
 stylish_plain_types <- c("logical", "integer", "double", "character", "factor", "Date", "POSIXct")
