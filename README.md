@@ -21,7 +21,7 @@ version with:
 
 ``` r
 # install.packages("pak")
-pak::pak("mitchelloharawild/stylish")
+pak::pak("KrisanatA/stylish")
 ```
 
 ## Example
