@@ -1,0 +1,17 @@
+Package: stylish
+Title: Styled Vectors with Cell Formatting and Comments
+Version: 0.0.0.9000
+Authors@R: c(
+    person("Krisanat", "Anukarnsakulchularp", , "Krisanat.Anukarnsakulchularp1@monash.edu", role = c("aut", "cre")),
+    person("Mitchell", "O'Hara-Wild", , "mail@mitchelloharawild.com", role = "aut",
+           comment = c(ORCID = "0000-0001-6729-7695"))
+  )
+Description: Attach cell-level formatting (fonts, alignment, fills,
+    borders) and comment threads to any vector. Styled vectors behave like
+    their underlying data in computations, keep their styles through
+    subsetting, combining and data frame verbs, and print with their
+    styles in the console.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
