@@ -1,10 +1,10 @@
 test_that("stylish x stylish keeps matching styles and drops differing ones", {
-  x <- new_style(1:2, aes = list(font = list(color = "red", bold = TRUE)))
-  y <- new_style(1:2, aes = list(font = list(color = "red", italic = TRUE)))
+  x <- new_style(1:2, font = list(color = "red", bold = TRUE))
+  y <- new_style(1:2, font = list(color = "red", italic = TRUE))
   z <- x + y
   expect_true(is_stylish(z))
   expect_equal(unstyle(z), c(2L, 4L))
-  f <- style(z)$aes$font
+  f <- style(z)$font
   expect_equal(f$color, rep("#FF0000", 2))
   expect_equal(f$bold, c(NA, NA))
   expect_equal(f$italic, c(NA, NA))

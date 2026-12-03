@@ -25,7 +25,7 @@ other value, the stylish vector's styles are kept.
 Methods for subclasses of \code{stylish} can be added with \code{\link[S7:method]{S7::method()}}.
 }
 \examples{
-x <- new_style(1:2, aes = list(font = list(color = "red", bold = TRUE)))
-y <- new_style(1:2, aes = list(font = list(color = "red", italic = TRUE)))
-style(x + y)$aes$font[c("color", "bold", "italic")]
+x <- new_style(1:2, font = list(color = "red", bold = TRUE))
+y <- new_style(1:2, font = list(color = "red", italic = TRUE))
+(x + y)$font[c("color", "bold", "italic")]
 }

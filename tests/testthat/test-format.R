@@ -4,7 +4,7 @@ test_that("format() gives plain data text", {
   d <- as.Date("2024-03-05") + 0:1
   expect_equal(format(new_style(d), "%d/%m/%Y"), c("05/03/2024", "06/03/2024"))
   expect_equal(format(new_style(factor(c("u", "v")))), format(factor(c("u", "v"))))
-  x <- new_style(1:2, aes = list(font = list(bold = TRUE)), cell = list(fill = "red"))
+  x <- new_style(1:2, font = list(bold = TRUE), cell = list(fill = "red"))
   expect_false(grepl("\033", paste(format(x), collapse = ""), fixed = TRUE))
   expect_equal(paste(x), c("1", "2"))
 })
@@ -34,7 +34,7 @@ test_that("print() shows the data and notes", {
 
 test_that("print() applies ANSI styles when colour is available", {
   local_reproducible_output(crayon = TRUE)
-  x <- new_style(1:2, aes = list(font = list(bold = c(TRUE, FALSE))))
+  x <- new_style(1:2, font = list(bold = c(TRUE, FALSE)))
   out <- paste(capture.output(print(x)), collapse = "\n")
   expect_true(grepl("\033[", out, fixed = TRUE))
 })
@@ -48,9 +48,9 @@ test_that("borders are drawn as box characters", {
 
 test_that("alignment pads values", {
   local_reproducible_output(crayon = FALSE)
-  x <- new_style(c("a", "bbb"), aes = list(align = list(horizontal = c("right", "center"))))
+  x <- new_style(c("a", "bbb"), cell = list(align = list(horizontal = c("right", "center"))))
   expect_equal(format_cells(x), c("  a", "bbb"))
-  z <- new_style(c(1, 100), aes = list(align = list(horizontal = "left")))
+  z <- new_style(c(1, 100), cell = list(align = list(horizontal = "left")))
   expect_equal(format_cells(z), c("1  ", "100"))
 })
 
@@ -58,7 +58,7 @@ test_that("snapshot: printing a vector", {
   local_reproducible_output(width = 60, crayon = FALSE, unicode = FALSE)
   x <- new_style(
     c(12.1, 13.4, 99),
-    aes = list(font = list(bold = c(FALSE, FALSE, TRUE))),
+    font = list(bold = c(FALSE, FALSE, TRUE)),
     cell = list(fill = c(NA, NA, "yellow")),
     note = c(NA, NA, "Sensor fault?")
   )
@@ -75,9 +75,9 @@ test_that("snapshot: printing a tibble", {
 
 test_that("snapshot: error messages", {
   expect_snapshot(error = TRUE, {
-    new_style(1:3, aes = list(font = list(bold = c(TRUE, FALSE))))
-    new_style(1, aes = list(font = list(underline = "wavy")))
-    new_style(1, aes = list(foo = 1))
+    new_style(1:3, font = list(bold = c(TRUE, FALSE)))
+    new_style(1, font = list(underline = "wavy"))
+    new_style(1, font = list(foo = 1))
     new_style(1, cell = list(fill = "notacolour"))
     new_style(1, note = list(1))
     reply(1:2, 1, "x")

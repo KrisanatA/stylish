@@ -5,14 +5,13 @@
 \alias{new_style}
 \title{Styled vectors}
 \usage{
-new_style(x, aes = list(), cell = list(), note = NULL, other = list())
+new_style(x, font = list(), cell = list(), note = NULL, other = list())
 }
 \arguments{
-\item{aes}{A list of styles for the value: \code{font} and \code{align} (see
-below).}
+\item{font}{A list of font styles for the value (see below).}
 
-\item{cell}{A list of styles for the cell: \code{fill} and \code{border} (see
-below).}
+\item{cell}{A list of styles for the cell: \code{fill}, \code{align} and \code{border}
+(see below).}
 
 \item{note}{Notes: a character vector (one note per element,
 \code{NA} for none), or a list with one element per element of \code{x}, each
@@ -27,8 +26,8 @@ below).}
 A \code{stylish} vector.
 }
 \description{
-\code{new_style()} wraps a vector with styles: how each value is drawn (font,
-alignment), the cell around it (fill, borders) and notes. The result
+\code{new_style()} wraps a vector with styles: the font of each value, the
+cell around it (fill, alignment, borders) and notes. The result
 is a \code{stylish} vector that behaves like the data in computations, and
 keeps each element's style through subsetting, combining, sorting and
 data frame verbs.
@@ -41,16 +40,16 @@ element, otherwise give one value per element (\code{NA} for unset).
 
 Styles are grouped by what they describe:
 \itemize{
-\item \code{aes$font}: \code{family} (e.g. \code{"Calibri"}), \code{size} (points), \code{bold},
+\item \code{font}: \code{family} (e.g. \code{"Calibri"}), \code{size} (points), \code{bold},
 \code{italic}, \code{strike} (logical), \code{underline} (\code{"none"}, \code{"single"},
 \code{"double"}, \code{"single_accounting"}, \code{"double_accounting"}; \code{TRUE} means
 \code{"single"}), \code{vert_align} (\code{"baseline"}, \code{"superscript"},
 \code{"subscript"}), \code{color}.
-\item \code{aes$align}: \code{horizontal} (\code{"general"}, \code{"left"}, \code{"center"},
+\item \code{cell$fill}: the fill colour of the cell.
+\item \code{cell$align}: \code{horizontal} (\code{"general"}, \code{"left"}, \code{"center"},
 \code{"right"}, \code{"fill"}, \code{"justify"}, \code{"center_continuous"},
 \code{"distributed"}), \code{vertical} (\code{"top"}, \code{"center"}, \code{"bottom"},
 \code{"justify"}, \code{"distributed"}).
-\item \code{cell$fill}: the fill colour of the cell.
 \item \code{cell$border}: \code{left}, \code{right}, \code{top} and \code{bottom}, each a list of
 \code{style} (\code{"none"}, \code{"thin"}, \code{"medium"}, \code{"thick"}, \code{"dashed"},
 \code{"dotted"}, \code{"double"}, \code{"hair"}, ...) and \code{color}. A \code{style} or
@@ -65,14 +64,19 @@ stored as \code{"#RRGGBB"}.
 \examples{
 x <- new_style(
   c(12.1, 13.4, 99),
-  aes = list(font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE))),
-  cell = list(fill = c(NA, NA, "yellow"), border = list(bottom = list(style = "double"))),
+  font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE)),
+  cell = list(
+    fill = c(NA, NA, "yellow"),
+    align = list(horizontal = "center"),
+    border = list(bottom = list(style = "double"))
+  ),
   note = c(NA, NA, "Sensor fault?")
 )
 x
 x * 2
-style(x)$aes$font$bold
-style(x)$note
+x$font$bold
+x$cell$border$bottom$style
+x$note
 }
 \seealso{
 \code{\link[=style]{style()}} to get and change styles, \code{\link[=unstyle]{unstyle()}} to remove them,

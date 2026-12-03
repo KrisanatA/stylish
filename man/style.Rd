@@ -24,16 +24,16 @@ is_stylish(x)
 \arguments{
 \item{x}{A vector.}
 
-\item{value}{A list of styles: \code{aes}, \code{cell}, \code{note} and \code{other}.}
+\item{value}{A list of styles: \code{font}, \code{cell}, \code{note} and \code{other}.}
 
-\item{name}{A part of the style: \code{aes}, \code{cell}, \code{note} or \code{other}.}
+\item{name}{A part of the style: \code{font}, \code{cell}, \code{note} or \code{other}.}
 }
 \value{
 \code{style()}: a list. \verb{style<-}: a stylish vector. \code{unstyle()}: the
 data. \code{is_stylish()}: \code{TRUE} or \code{FALSE}.
 }
 \description{
-\code{style()} returns the styles of a vector as a list of \code{aes}, \code{cell},
+\code{style()} returns the styles of a vector as a list of \code{font}, \code{cell},
 \code{note} and \code{other}, with one value per element at every level (see
 \code{\link[=new_style]{new_style()}}). Vectors without styles have every style unset.
 }
@@ -42,18 +42,18 @@ data. \code{is_stylish()}: \code{TRUE} or \code{FALSE}.
 turns a plain vector into a \link[=new_style]{stylish} one. Change a single
 style with e.g. \code{style(x)$cell$fill <- "red"}.
 
-\code{x$aes}, \code{x$cell}, \code{x$note} and \code{x$other} are shortcuts for
-\code{style(x)$aes} and so on, both to get and to set: \code{x$cell$fill <- "red"}
+\code{x$font}, \code{x$cell}, \code{x$note} and \code{x$other} are shortcuts for
+\code{style(x)$font} and so on, both to get and to set: \code{x$cell$fill <- "red"}
 recycles and validates like \verb{style<-}.
 
 \code{unstyle()} returns the data without its styles.
 }
 \examples{
-x <- new_style(1:3, aes = list(font = list(bold = TRUE)))
-style(x)$aes$font$bold
+x <- new_style(1:3, font = list(bold = TRUE))
+style(x)$font$bold
 
 style(x)$cell$fill <- c("red", NA, NA)
-x$aes$font$italic <- TRUE
+x$font$italic <- TRUE
 style(x)$note <- "checked"
 x
 

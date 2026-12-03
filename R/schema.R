@@ -3,13 +3,13 @@
 # A style is a nested list, one value per element of the styled vector at
 # every leaf:
 #
-#   aes      how the value itself is drawn
-#     font     family, size, bold, italic, underline, strike, vert_align, color
-#     align    horizontal, vertical
+#   font     how the value's text is drawn: family, size, bold, italic,
+#            underline, strike, vert_align, color
 #   cell     the box around the value
 #     fill     a colour vector
+#     align    horizontal, vertical
 #     border   left, right, top, bottom; each with style and color
-#   note  a stylish_note vector (R/note.R)
+#   note     a stylish_note vector (R/note.R)
 #   other    anything else, e.g. list(locked = TRUE); not validated
 #
 # style_schema() is the one place the standard styles are defined. Every leaf
@@ -40,20 +40,21 @@ border_side_spec <- function() {
 
 style_schema <- function() {
   list(
-    aes = list(
-      font = list(
-        family = style_spec(character()),
-        size = style_spec(double()),
-        bold = style_spec(logical()),
-        italic = style_spec(logical()),
-        underline = style_spec(
-          character(),
-          c("none", "single", "double", "single_accounting", "double_accounting")
-        ),
-        strike = style_spec(logical()),
-        vert_align = style_spec(character(), c("baseline", "superscript", "subscript")),
-        color = style_spec(character(), color = TRUE)
+    font = list(
+      family = style_spec(character()),
+      size = style_spec(double()),
+      bold = style_spec(logical()),
+      italic = style_spec(logical()),
+      underline = style_spec(
+        character(),
+        c("none", "single", "double", "single_accounting", "double_accounting")
       ),
+      strike = style_spec(logical()),
+      vert_align = style_spec(character(), c("baseline", "superscript", "subscript")),
+      color = style_spec(character(), color = TRUE)
+    ),
+    cell = list(
+      fill = style_spec(character(), color = TRUE),
       align = list(
         horizontal = style_spec(
           character(),
@@ -64,10 +65,7 @@ style_schema <- function() {
           character(),
           c("top", "center", "bottom", "justify", "distributed")
         )
-      )
-    ),
-    cell = list(
-      fill = style_spec(character(), color = TRUE),
+      ),
       border = list(
         left = border_side_spec(),
         right = border_side_spec(),
@@ -88,14 +86,14 @@ as_style <- function(style = list(), n, call = rlang::caller_env()) {
     style <- list()
   }
   check_named_list(style, "style", call = call)
-  check_names(style, c("aes", "cell", "note", "other"), "style", call = call)
+  check_names(style, c("font", "cell", "note", "other"), "style", call = call)
   schema <- style_schema()
   cell <- style$cell
   if (!is.null(cell$border)) {
     cell$border <- expand_border(cell$border, call = call)
   }
   list(
-    aes = normalise_group(style$aes, schema$aes, n, "aes", call),
+    font = normalise_group(style$font, schema$font, n, "font", call),
     cell = normalise_group(cell, schema$cell, n, "cell", call),
     note = as_stylish_note(style$note, n, arg = "note", call = call),
     other = normalise_other(style$other, n, "other", call)
@@ -129,7 +127,7 @@ normalise_leaf <- function(x, spec, n, path, call) {
     )
   }
   # TRUE/FALSE as underline means single/none
-  if (identical(path, "aes$font$underline") && is.logical(x)) {
+  if (identical(path, "font$underline") && is.logical(x)) {
     x <- ifelse(x, "single", "none")
   }
   if (spec$color) {

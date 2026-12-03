@@ -7,8 +7,8 @@
 # ...) keep working, and the data's attributes are kept.
 #
 # The properties are the four parts of a style (see R/schema.R):
-#   @aes    how the value is drawn: font, align
-#   @cell   the box around it: fill, border
+#   @font   how the value's text is drawn: family, size, bold, ...
+#   @cell   the box around it: fill, align, border
 #   @note   a stylish_note vector of note threads
 #   @other  any other styles, unvalidated
 # Each is stored as an attribute of the same name. Internally the code works
@@ -28,8 +28,8 @@ stylish <- new_class(
   parent = stylish_data,
   package = NULL,
   properties = list(
-    aes = new_property(class_list, validator = function(value) {
-      check_part_names(value, "aes")
+    font = new_property(class_list, validator = function(value) {
+      check_part_names(value, "font")
     }),
     cell = new_property(class_list, validator = function(value) {
       check_part_names(value, "cell")
@@ -37,11 +37,11 @@ stylish <- new_class(
     note = new_S3_class("stylish_note"),
     other = class_list
   ),
-  constructor = function(.data = logical(), aes = list(), cell = list(),
+  constructor = function(.data = logical(), font = list(), cell = list(),
                          note = NULL, other = list()) {
     .data <- unstyle(.data)
     style <- as_style(
-      list(aes = aes, cell = cell, note = note, other = other),
+      list(font = font, cell = cell, note = note, other = other),
       vctrs::vec_size(.data)
     )
     # marked as the S3 parent for new_object(); the data's own classes are
@@ -49,7 +49,7 @@ stylish <- new_class(
     parent <- structure(.data, class = c("stylish_data", oldClass(.data)))
     obj <- new_object(
       parent,
-      aes = style$aes, cell = style$cell, note = style$note, other = style$other
+      font = style$font, cell = style$cell, note = style$note, other = style$other
     )
     class(obj) <- c("stylish", oldClass(.data), "S7_object")
     obj
@@ -66,13 +66,14 @@ stylish <- new_class(
   }
 )
 
-style_parts <- c("aes", "cell", "note", "other")
+style_parts <- c("font", "cell", "note", "other")
 
-# The standard groups of a part, as the property validators check them.
+# The standard properties or groups of a part, as the property validators
+# check them.
 check_part_names <- function(value, part) {
   expected <- names(style_schema()[[part]])
   if (!identical(names(value), expected)) {
-    paste0("must have groups ", paste(expected, collapse = ", "), ".")
+    paste0("must have ", paste(expected, collapse = ", "), ".")
   }
 }
 
@@ -116,8 +117,8 @@ stylish_prototype <- local({
 
 #' Styled vectors
 #'
-#' `new_style()` wraps a vector with styles: how each value is drawn (font,
-#' alignment), the cell around it (fill, borders) and notes. The result
+#' `new_style()` wraps a vector with styles: the font of each value, the
+#' cell around it (fill, alignment, borders) and notes. The result
 #' is a `stylish` vector that behaves like the data in computations, and
 #' keeps each element's style through subsetting, combining, sorting and
 #' data frame verbs.
@@ -128,16 +129,16 @@ stylish_prototype <- local({
 #' @section Standard styles:
 #' Styles are grouped by what they describe:
 #'
-#' * `aes$font`: `family` (e.g. `"Calibri"`), `size` (points), `bold`,
+#' * `font`: `family` (e.g. `"Calibri"`), `size` (points), `bold`,
 #'   `italic`, `strike` (logical), `underline` (`"none"`, `"single"`,
 #'   `"double"`, `"single_accounting"`, `"double_accounting"`; `TRUE` means
 #'   `"single"`), `vert_align` (`"baseline"`, `"superscript"`,
 #'   `"subscript"`), `color`.
-#' * `aes$align`: `horizontal` (`"general"`, `"left"`, `"center"`,
+#' * `cell$fill`: the fill colour of the cell.
+#' * `cell$align`: `horizontal` (`"general"`, `"left"`, `"center"`,
 #'   `"right"`, `"fill"`, `"justify"`, `"center_continuous"`,
 #'   `"distributed"`), `vertical` (`"top"`, `"center"`, `"bottom"`,
 #'   `"justify"`, `"distributed"`).
-#' * `cell$fill`: the fill colour of the cell.
 #' * `cell$border`: `left`, `right`, `top` and `bottom`, each a list of
 #'   `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`,
 #'   `"dotted"`, `"double"`, `"hair"`, ...) and `color`. A `style` or
@@ -148,10 +149,9 @@ stylish_prototype <- local({
 #' stored as `"#RRGGBB"`.
 #'
 #' @param x A vector.
-#' @param aes A list of styles for the value: `font` and `align` (see
-#'   below).
-#' @param cell A list of styles for the cell: `fill` and `border` (see
-#'   below).
+#' @param font A list of font styles for the value (see below).
+#' @param cell A list of styles for the cell: `fill`, `align` and `border`
+#'   (see below).
 #' @param note Notes: a character vector (one note per element,
 #'   `NA` for none), or a list with one element per element of `x`, each
 #'   `NULL` (none), a string, or a data frame of a note thread with a
@@ -164,23 +164,28 @@ stylish_prototype <- local({
 #' @examples
 #' x <- new_style(
 #'   c(12.1, 13.4, 99),
-#'   aes = list(font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE))),
-#'   cell = list(fill = c(NA, NA, "yellow"), border = list(bottom = list(style = "double"))),
+#'   font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE)),
+#'   cell = list(
+#'     fill = c(NA, NA, "yellow"),
+#'     align = list(horizontal = "center"),
+#'     border = list(bottom = list(style = "double"))
+#'   ),
 #'   note = c(NA, NA, "Sensor fault?")
 #' )
 #' x
 #' x * 2
-#' style(x)$aes$font$bold
-#' style(x)$note
+#' x$font$bold
+#' x$cell$border$bottom$style
+#' x$note
 #' @export
-new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list()) {
-  style <- list(aes = aes, cell = cell, note = note, other = other)
+new_style <- function(x, font = list(), cell = list(), note = NULL, other = list()) {
+  style <- list(font = font, cell = cell, note = note, other = other)
   new_stylish(x, as_style(style, vctrs::vec_size(x)))
 }
 
 #' Get, set and remove styles
 #'
-#' `style()` returns the styles of a vector as a list of `aes`, `cell`,
+#' `style()` returns the styles of a vector as a list of `font`, `cell`,
 #' `note` and `other`, with one value per element at every level (see
 #' [new_style()]). Vectors without styles have every style unset.
 #'
@@ -188,22 +193,22 @@ new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list(
 #' turns a plain vector into a [stylish][new_style] one. Change a single
 #' style with e.g. `style(x)$cell$fill <- "red"`.
 #'
-#' `x$aes`, `x$cell`, `x$note` and `x$other` are shortcuts for
-#' `style(x)$aes` and so on, both to get and to set: `x$cell$fill <- "red"`
+#' `x$font`, `x$cell`, `x$note` and `x$other` are shortcuts for
+#' `style(x)$font` and so on, both to get and to set: `x$cell$fill <- "red"`
 #' recycles and validates like `style<-`.
 #'
 #' `unstyle()` returns the data without its styles.
 #'
 #' @param x A vector.
-#' @param value A list of styles: `aes`, `cell`, `note` and `other`.
+#' @param value A list of styles: `font`, `cell`, `note` and `other`.
 #' @return `style()`: a list. `style<-`: a stylish vector. `unstyle()`: the
 #'   data. `is_stylish()`: `TRUE` or `FALSE`.
 #' @examples
-#' x <- new_style(1:3, aes = list(font = list(bold = TRUE)))
-#' style(x)$aes$font$bold
+#' x <- new_style(1:3, font = list(bold = TRUE))
+#' style(x)$font$bold
 #'
 #' style(x)$cell$fill <- c("red", NA, NA)
-#' x$aes$font$italic <- TRUE
+#' x$font$italic <- TRUE
 #' style(x)$note <- "checked"
 #' x
 #'
@@ -211,7 +216,7 @@ new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list(
 #' @export
 style <- function(x) {
   if (is_stylish(x)) {
-    return(list(aes = x@aes, cell = x@cell, note = x@note, other = x@other))
+    return(list(font = x@font, cell = x@cell, note = x@note, other = x@other))
   }
   as_style(list(), vctrs::vec_size(x))
 }
@@ -219,7 +224,9 @@ style <- function(x) {
 #' @rdname style
 #' @export
 `style<-` <- function(x, value) {
-  new_stylish(x, as_style(value, vctrs::vec_size(unstyle(x))), like = x)
+  # report errors as from `style<-` without deparsing the whole value
+  call <- quote(`style<-`(x, value))
+  new_stylish(x, as_style(value, vctrs::vec_size(unstyle(x)), call = call), like = x)
 }
 
 #' @rdname style
@@ -302,7 +309,7 @@ grow_style <- function(style, n) {
 }
 
 #' @rdname style
-#' @param name A part of the style: `aes`, `cell`, `note` or `other`.
+#' @param name A part of the style: `font`, `cell`, `note` or `other`.
 #' @export
 `$.stylish` <- function(x, name) {
   if (name %in% style_parts) {

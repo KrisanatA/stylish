@@ -34,7 +34,7 @@ library(stylish)
 
 x <- new_style(
   c(12.1, 13.4, 99),
-  aes = list(font = list(bold = c(FALSE, FALSE, TRUE))),
+  font = list(bold = c(FALSE, FALSE, TRUE)),
   cell = list(fill = c(NA, NA, "yellow")),
   note = c(NA, NA, "Sensor fault?")
 )

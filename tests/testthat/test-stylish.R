@@ -10,7 +10,7 @@ test_that("new_style creates a stylish object with the right classes", {
 
 test_that("data classes and attributes are kept", {
   f <- factor(c("a", "b", "a"), levels = c("a", "b", "c"))
-  x <- new_style(f, aes = list(font = list(bold = TRUE)))
+  x <- new_style(f, font = list(bold = TRUE))
   expect_s3_class(x, c("stylish", "factor"))
   expect_equal(levels(x), c("a", "b", "c"))
   expect_identical(unstyle(x), f)
@@ -40,35 +40,35 @@ test_that("data classes and attributes are kept", {
 
 test_that("unstyle returns plain data and is a no-op on plain vectors", {
   expect_identical(unstyle(1:3), 1:3)
-  x <- new_style(1:3, aes = list(font = list(bold = TRUE)))
+  x <- new_style(1:3, font = list(bold = TRUE))
   expect_identical(unstyle(x), 1:3)
-  expect_null(attr(unstyle(x), "aes"))
+  expect_null(attr(unstyle(x), "font"))
   expect_false(is_stylish(unstyle(x)))
 })
 
 test_that("style() of a plain vector is all unset", {
   s <- style(1:2)
-  expect_equal(s$aes$font$bold, c(NA, NA))
+  expect_equal(s$font$bold, c(NA, NA))
   expect_equal(s$cell$fill, c(NA_character_, NA_character_))
 })
 
 test_that("style<- wraps plain vectors and replaces styles", {
   x <- 1:3
-  style(x) <- list(aes = list(font = list(bold = TRUE)))
+  style(x) <- list(font = list(bold = TRUE))
   expect_true(is_stylish(x))
-  expect_equal(style(x)$aes$font$bold, rep(TRUE, 3))
+  expect_equal(style(x)$font$bold, rep(TRUE, 3))
 
   style(x) <- list(cell = list(fill = "red"))
   expect_equal(style(x)$cell$fill, rep("#FF0000", 3))
-  expect_equal(style(x)$aes$font$bold, rep(NA, 3))
+  expect_equal(style(x)$font$bold, rep(NA, 3))
 })
 
 test_that("nested style assignment works", {
   x <- new_style(1:3)
   style(x)$cell$fill <- "red"
   expect_equal(style(x)$cell$fill, rep("#FF0000", 3))
-  style(x)$aes$font$bold <- c(TRUE, FALSE, TRUE)
-  expect_equal(style(x)$aes$font$bold, c(TRUE, FALSE, TRUE))
+  style(x)$font$bold <- c(TRUE, FALSE, TRUE)
+  expect_equal(style(x)$font$bold, c(TRUE, FALSE, TRUE))
   expect_equal(style(x)$cell$fill, rep("#FF0000", 3))
   style(x)$note <- "checked"
   expect_equal(format(style(x)$note), rep("checked", 3))
@@ -104,11 +104,11 @@ test_that("[<- with plain values keeps styles", {
 
 test_that("[<- with stylish values copies their styles", {
   x <- new_style(c(1, 2, 3), cell = list(fill = c("red", "green", "blue")))
-  v <- new_style(99, cell = list(fill = "yellow"), aes = list(font = list(bold = TRUE)))
+  v <- new_style(99, cell = list(fill = "yellow"), font = list(bold = TRUE))
   x[2] <- v
   expect_equal(unstyle(x), c(1, 99, 3))
   expect_equal(style(x)$cell$fill, c("#FF0000", "#FFFF00", "#0000FF"))
-  expect_equal(style(x)$aes$font$bold, c(NA, TRUE, NA))
+  expect_equal(style(x)$font$bold, c(NA, TRUE, NA))
 
   x[c(1, 3)] <- new_style(c(7, 8), cell = list(fill = c("black", "white")))
   expect_equal(unstyle(x), c(7, 99, 8))
@@ -193,30 +193,30 @@ test_that("the stylish() class constructor and subclasses work", {
 })
 
 test_that("styles are separate S7 properties", {
-  x <- new_style(1:2, aes = list(font = list(bold = TRUE)), cell = list(fill = "red"),
+  x <- new_style(1:2, font = list(bold = TRUE), cell = list(fill = "red"),
                  note = c("a", NA), other = list(locked = TRUE))
-  expect_equal(x@aes$font$bold, c(TRUE, TRUE))
+  expect_equal(x@font$bold, c(TRUE, TRUE))
   expect_equal(x@cell$fill, c("#FF0000", "#FF0000"))
   expect_s3_class(x@note, "stylish_note")
   expect_equal(x@other$locked, c(TRUE, TRUE))
-  expect_identical(style(x), list(aes = x@aes, cell = x@cell, note = x@note, other = x@other))
-  expect_setequal(names(S7::S7_class(x)@properties), c("aes", "cell", "note", "other"))
+  expect_identical(style(x), list(font = x@font, cell = x@cell, note = x@note, other = x@other))
+  expect_setequal(names(S7::S7_class(x)@properties), c("font", "cell", "note", "other"))
   expect_error(x@note <- "plain text")
-  expect_error(x@aes <- list(font = list()))
+  expect_error(x@font <- list(font = list()))
   expect_error(x@cell <- list(fill = "red"))
 })
 
 test_that("$ and $<- get and set style parts", {
-  x <- new_style(1:3, aes = list(font = list(bold = TRUE)), note = c("a", NA, NA))
-  expect_identical(x$aes, style(x)$aes)
-  expect_equal(x$aes$font$bold, rep(TRUE, 3))
+  x <- new_style(1:3, font = list(bold = TRUE), note = c("a", NA, NA))
+  expect_identical(x$font, style(x)$font)
+  expect_equal(x$font$bold, rep(TRUE, 3))
   expect_identical(x$note, style(x)$note)
   expect_identical(x$cell, x@cell)
   expect_identical(x$other, list())
 
   # a single value recycles and is validated
-  x$aes$font$bold <- FALSE
-  expect_equal(x@aes$font$bold, rep(FALSE, 3))
+  x$font$bold <- FALSE
+  expect_equal(x@font$bold, rep(FALSE, 3))
   x$cell$fill <- "red"
   expect_equal(style(x)$cell$fill, rep("#FF0000", 3))
   x$note <- "checked"
@@ -226,8 +226,8 @@ test_that("$ and $<- get and set style parts", {
   expect_error(x$cell$fill <- c("red", "blue"), "length 1 or 3")
   expect_equal(unstyle(x), 1:3)
 
-  expect_error(x$font, "not a part of a style")
-  expect_error(x$font <- 1, "not a part of a style")
+  expect_error(x$bold, "not a part of a style")
+  expect_error(x$bold <- 1, "not a part of a style")
 })
 
 test_that("$ falls through to list data for other names", {
@@ -236,4 +236,12 @@ test_that("$ falls through to list data for other names", {
   x$b <- 3
   expect_true(is_stylish(x))
   expect_equal(unstyle(x)$b, 3)
+})
+
+test_that("errors from style<- and $<- don't print the whole style", {
+  x <- new_style(1:3)
+  expect_snapshot(error = TRUE, {
+    x$font <- 1
+    style(x)$cell$fill <- c("red", "blue")
+  })
 })

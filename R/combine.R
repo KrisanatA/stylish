@@ -29,9 +29,9 @@ NULL
 #' @param ... Unused, for extensions.
 #' @return A style list (see [style()]) for `n` elements.
 #' @examples
-#' x <- new_style(1:2, aes = list(font = list(color = "red", bold = TRUE)))
-#' y <- new_style(1:2, aes = list(font = list(color = "red", italic = TRUE)))
-#' style(x + y)$aes$font[c("color", "bold", "italic")]
+#' x <- new_style(1:2, font = list(color = "red", bold = TRUE))
+#' y <- new_style(1:2, font = list(color = "red", italic = TRUE))
+#' (x + y)$font[c("color", "bold", "italic")]
 #' @export
 combine_styles <- new_generic("combine_styles", c("x", "y"))
 

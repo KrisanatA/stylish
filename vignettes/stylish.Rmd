@@ -27,7 +27,7 @@ stylish attaches formatting and notes to the values of a vector, the way a sprea
 ```{r new-style}
 x <- new_style(
   c(12.1, 13.4, 99),
-  aes = list(font = list(family = "Calibri", bold = c(FALSE, FALSE, TRUE))),
+  font = list(family = "Calibri", bold = c(FALSE, FALSE, TRUE)),
   cell = list(fill = c(NA, NA, "yellow")),
   note = c(NA, NA, "Sensor fault?")
 )
@@ -40,7 +40,7 @@ Other kinds of data work the same way, and keep their own behaviour.
 
 ```{r other-types}
 new_style(as.Date("2026-12-03") + 0:1, cell = list(fill = "lightblue"))
-new_style(factor(c("low", "high")), aes = list(font = list(italic = TRUE)))
+new_style(factor(c("low", "high")), font = list(italic = TRUE))
 ```
 
 Use `is_stylish()` to test for a styled vector, and `unstyle()` to get the bare data back.
@@ -52,19 +52,19 @@ unstyle(x)
 
 ## The style hierarchy
 
-Styles are grouped by what they describe, to a standard depth of two levels (`aes$font$bold`). `style()` returns every style as a nested list, with one value per element at each level.
+Styles are grouped by what they describe: the `font` of the value, and the `cell` around it, whose `align` and `border` are groups of their own (`x$font$bold`, `x$cell$align$horizontal`). `style()` returns every style as a nested list, with one value per element at each level.
 
 | Group | Style | Values |
 |:--|:--|:--|
-| `aes$font` | `family` | Font name, e.g. `"Calibri"` |
+| `font` | `family` | Font name, e.g. `"Calibri"` |
 | | `size` | Size in points |
 | | `bold`, `italic`, `strike` | `TRUE` or `FALSE` |
 | | `underline` | `"none"`, `"single"`, `"double"`, `"single_accounting"`, `"double_accounting"` (`TRUE` means `"single"`) |
 | | `vert_align` | `"baseline"`, `"superscript"`, `"subscript"` |
 | | `color` | Colour |
-| `aes$align` | `horizontal` | `"general"`, `"left"`, `"center"`, `"right"`, `"fill"`, `"justify"`, `"center_continuous"`, `"distributed"` |
-| | `vertical` | `"top"`, `"center"`, `"bottom"`, `"justify"`, `"distributed"` |
 | `cell` | `fill` | Colour |
+| `cell$align` | `horizontal` | `"general"`, `"left"`, `"center"`, `"right"`, `"fill"`, `"justify"`, `"center_continuous"`, `"distributed"` |
+| | `vertical` | `"top"`, `"center"`, `"bottom"`, `"justify"`, `"distributed"` |
 | `cell$border` | `left`, `right`, `top`, `bottom` | Each with a `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`, `"dotted"`, `"double"`, `"hair"`, ...) and a `color` |
 | `note` | | A string per element, or note threads (see below) |
 | `other` | | Any extra styles, not validated |
@@ -72,7 +72,7 @@ Styles are grouped by what they describe, to a standard depth of two levels (`ae
 Colours are `"#RRGGBB"` strings or R colour names, and are stored as `"#RRGGBB"`. Anything else is rejected with an error that names the offending style.
 
 ```{r access}
-style(x)$aes$font$bold
+style(x)$font$bold
 style(x)$cell$fill
 ```
 
@@ -94,16 +94,16 @@ Modify a style in place with `style(x)$... <- value`. The new value is validated
 ```{r change}
 y <- new_style(1:3)
 style(y)$cell$fill <- c("red", NA, NA)
-style(y)$aes$font$bold <- TRUE
+style(y)$font$bold <- TRUE
 style(y)$cell$fill
-style(y)$aes$font$bold
+style(y)$font$bold
 ```
 
-`x$aes`, `x$cell`, `x$note` and `x$other` are shortcuts for `style(x)$aes` and so on, both to read and to change styles. They recycle and validate in the same way. The S7 properties `x@aes`, `x@cell`, `x@note` and `x@other` hold the same values, but assigning through `@` doesn't recycle, so prefer `$` for changes.
+`x$font`, `x$cell`, `x$note` and `x$other` are shortcuts for `style(x)$font` and so on, both to read and to change styles. They recycle and validate in the same way. The S7 properties `x@font`, `x@cell`, `x@note` and `x@other` hold the same values, but assigning through `@` doesn't recycle, so prefer `$` for changes.
 
 ```{r change-dollar}
-y$aes$font$italic <- TRUE
-y$aes$font$italic
+y$font$italic <- TRUE
+y$font$italic
 y@cell$fill
 ```
 
@@ -172,11 +172,11 @@ The styles of the result depend on the operands.
 * Comparisons and logical operators return plain logical vectors, since they ask a question about the data.
 
 ```{r combine}
-red_bold <- new_style(1:2, aes = list(font = list(color = "red", bold = TRUE)))
-red_italic <- new_style(1:2, aes = list(font = list(color = "red", italic = TRUE)))
+red_bold <- new_style(1:2, font = list(color = "red", bold = TRUE))
+red_italic <- new_style(1:2, font = list(color = "red", italic = TRUE))
 
-style(red_bold + red_italic)$aes$font[c("color", "bold", "italic")]
-style(red_bold + 1)$aes$font$bold
+style(red_bold + red_italic)$font[c("color", "bold", "italic")]
+style(red_bold + 1)$font$bold
 red_bold > 1
 ```
 
@@ -236,6 +236,6 @@ method(combine_styles, list(tagged, tagged)) <- function(x, y, ...) {
   s
 }
 
-t1 <- tagged(c(1, 2), aes = list(font = list(bold = TRUE)))
+t1 <- tagged(c(1, 2), font = list(bold = TRUE))
 style(t1 + t1)$other$op
 ```

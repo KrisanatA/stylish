@@ -34,22 +34,22 @@
 # snapshot: error messages
 
     Code
-      new_style(1:3, aes = list(font = list(bold = c(TRUE, FALSE))))
+      new_style(1:3, font = list(bold = c(TRUE, FALSE)))
     Condition
       Error in `new_style()`:
-      ! `aes$font$bold` must have length 1 or 3 (one per element), not 2.
+      ! `font$bold` must have length 1 or 3 (one per element), not 2.
     Code
-      new_style(1, aes = list(font = list(underline = "wavy")))
+      new_style(1, font = list(underline = "wavy"))
     Condition
       Error in `new_style()`:
-      ! `aes$font$underline` has unknown value "wavy".
+      ! `font$underline` has unknown value "wavy".
       i Use "none", "single", "double", "single_accounting", or "double_accounting".
     Code
-      new_style(1, aes = list(foo = 1))
+      new_style(1, font = list(foo = 1))
     Condition
       Error in `new_style()`:
-      ! Unknown `aes` style: foo.
-      i Use font or align.
+      ! Unknown `font` style: foo.
+      i Use family, size, bold, italic, underline, strike, vert_align, or color.
       i Put other styles in `other`.
     Code
       new_style(1, cell = list(fill = "notacolour"))

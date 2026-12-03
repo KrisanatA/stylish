@@ -58,7 +58,7 @@ format_cells <- function(x, mark_notes = TRUE) {
   text[is.na(text)] <- "NA"
   s <- style(x)
   width <- max(nchar(text, type = "width"), 0L)
-  align <- s$aes$align$horizontal
+  align <- s$cell$align$horizontal
   text <- pad_align(text, width, align, unstyle(x))
   text <- style_text(text, s)
   text <- add_borders(text, s$cell$border)
@@ -91,7 +91,7 @@ style_text <- function(text, s) {
   if (cli::num_ansi_colors() <= 1L || length(text) == 0L) {
     return(text)
   }
-  font <- s$aes$font
+  font <- s$font
   fill <- !is.na(s$cell$fill)
   color <- !is.na(font$color) & (toupper(font$color) != "#000000" | fill)
   underline <- !is.na(font$underline) & font$underline != "none"
