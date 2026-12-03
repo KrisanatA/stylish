@@ -76,16 +76,60 @@ bind_rows(df, df[1, ])
 
 Equality, ordering and grouping use the data alone, so styles never split groups or change a sort: `arrange()` orders numbers, text, factors and dates as it would without styles.
 
-To style the rows that meet a condition, combine `add_style()` with `if_else()` or `case_when()`. Base `ifelse()` drops styles, because its result is built from the plain logical condition.
+## Conditional styling
 
-```{r highlight}
-df <- df |> mutate(value = if_else(value > 2, add_style(value, font = list(bold = TRUE)), value))
+To style only the values that meet a condition, give `if_else()` a styled version of the column for `true` and the column itself for `false`. `add_style()` adds the new styles and keeps the existing ones, such as the fills and notes above.
+
+```{r if-else}
+df <- df |>
+  mutate(value = if_else(value > 2, add_style(value, font = list(bold = TRUE)), value))
+df
 df$value$font$bold
+df$value$cell$fill
 ```
 
-Styles can be used in conditions too. Unset styles are `NA`, which `filter()` drops, so use `%in%` to keep them.
+For more than two cases, use `case_when()`, with `.default` for the values to leave as they are.
+
+```{r case-when}
+temps <- tibble(
+  city = c("Hobart", "Melbourne", "Sydney", "Darwin"),
+  max_temp = new_style(c(8.5, 17.2, 24.9, 33.1))
+)
+temps <- temps |>
+  mutate(max_temp = case_when(
+    max_temp < 10 ~ add_style(max_temp, cell = list(fill = "lightblue")),
+    max_temp > 30 ~ add_style(max_temp, cell = list(fill = "tomato"), font = list(bold = TRUE)),
+    .default = max_temp
+  ))
+temps
+temps$max_temp$cell$fill
+```
+
+The column doesn't need to be styled first: `add_style()` turns a plain vector into a styled one, and `if_else()` combines it with the plain values, which are left unstyled.
+
+```{r plain}
+plain <- tibble(x = c(4, 12, 7)) |>
+  mutate(x = if_else(x > 5, add_style(x, font = list(color = "red")), x))
+plain$x$font$color
+```
+
+Use `if_else()` or `case_when()` rather than base `ifelse()`. `ifelse()` builds its result from the condition, which is a plain logical vector, so it drops the styles.
+
+```{r ifelse}
+ifelse(df$value > 2, add_style(df$value, font = list(italic = TRUE)), df$value)
+```
+
+## Filtering by style
+
+Styles can be used in conditions too, through `style()` or the `$` shortcuts.
 
 ```{r filter-style}
 df |> filter(value$font$bold)
+```
+
+Unset styles are `NA`, and `filter()` drops rows where the condition is `NA`. So `!value$font$bold` keeps only the values set to `FALSE`. To keep the unset values as well, use `%in%`.
+
+```{r filter-unset}
+df |> filter(!value$font$bold)
 df |> filter(!value$font$bold %in% TRUE)
 ```
