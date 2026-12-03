@@ -1,0 +1,284 @@
+# The stylish class --------------------------------------------------------------
+#
+# A stylish vector wraps the data: the object *is* the data (any vector:
+# numbers, text, factors, dates, ...) with a `style` S7 property alongside.
+# Its class is c("stylish", <the data's own classes>, "S7_object"), so
+# methods for the data (format.Date, levels(), as.character.factor, lm(),
+# ...) keep working, and the data's attributes are kept.
+#
+# All styles live in the one `style` property (a nested list, see
+# R/schema.R): S7 doesn't allow a property called `comment` (it clashes with
+# base R's comment attribute), and one property lets styles nest freely.
+
+# The parent of the S7 class: an S3 class whose "constructor" accepts any
+# vector, so the stylish class can wrap data of any type. The class is
+# replaced by the data's own classes in new_stylish().
+stylish_data <- new_S3_class("stylish_data", constructor = function(.data) .data)
+
+#' @rdname new_style
+#' @usage NULL
+#' @export
+stylish <- new_class(
+  "stylish",
+  parent = stylish_data,
+  package = NULL,
+  properties = list(style = class_list),
+  constructor = function(.data = logical(), style = list()) {
+    .data <- unstyle(.data)
+    obj <- new_object(.data, style = as_style(style, vctrs::vec_size(.data)))
+    class(obj) <- c("stylish", oldClass(.data), "S7_object")
+    obj
+  },
+  validator = function(self) {
+    n <- vctrs::vec_size(unstyle(self))
+    sizes <- unlist(map_leaves(self@style, vctrs::vec_size))
+    bad <- names(sizes)[sizes != n]
+    if (length(bad) > 0L) {
+      paste0("@style must have one value per element (", n, ") for every style; ",
+             "not for ", paste(bad, collapse = ", "), ".")
+    }
+  }
+)
+
+# A stylish vector of `data` with a complete `style` (as made by as_style()).
+# Builds the object directly (as new_object() would, without the
+# validator), as it is called for every subset and operation.
+new_stylish <- function(data, style) {
+  data <- unstyle(data)
+  attr(data, "style") <- style
+  attr(data, "S7_class") <- stylish
+  class(data) <- c("stylish", oldClass(data), "S7_object")
+  data
+}
+
+#' Styled vectors
+#'
+#' `new_style()` wraps a vector with styles: how each value is drawn (font,
+#' alignment), the cell around it (fill, borders) and comments. The result
+#' is a `stylish` vector that behaves like the data in computations, and
+#' keeps each element's style through subsetting, combining, sorting and
+#' data frame verbs.
+#'
+#' Every style is given per element: a value of length 1 is used for every
+#' element, otherwise give one value per element (`NA` for unset).
+#'
+#' @section Standard styles:
+#' Styles are grouped by what they describe:
+#'
+#' * `aes$font`: `family` (e.g. `"Calibri"`), `size` (points), `bold`,
+#'   `italic`, `strike` (logical), `underline` (`"none"`, `"single"`,
+#'   `"double"`, `"single_accounting"`, `"double_accounting"`; `TRUE` means
+#'   `"single"`), `vert_align` (`"baseline"`, `"superscript"`,
+#'   `"subscript"`), `color`.
+#' * `aes$align`: `horizontal` (`"general"`, `"left"`, `"center"`,
+#'   `"right"`, `"fill"`, `"justify"`, `"center_continuous"`,
+#'   `"distributed"`), `vertical` (`"top"`, `"center"`, `"bottom"`,
+#'   `"justify"`, `"distributed"`).
+#' * `cell$fill`: the fill colour of the cell.
+#' * `cell$border`: `left`, `right`, `top` and `bottom`, each a list of
+#'   `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`,
+#'   `"dotted"`, `"double"`, `"hair"`, ...) and `color`. A `style` or
+#'   `color` given directly in `border` applies to all four sides, and a
+#'   side's own values override it.
+#'
+#' Colours are `"#RRGGBB"` strings or R colour names (e.g. `"red"`), and are
+#' stored as `"#RRGGBB"`.
+#'
+#' @param x A vector.
+#' @param aes A list of styles for the value: `font` and `align` (see
+#'   below).
+#' @param cell A list of styles for the cell: `fill` and `border` (see
+#'   below).
+#' @param comment Comments: a character vector (one comment per element,
+#'   `NA` for none), or a list with one element per element of `x`, each
+#'   `NULL` (none), a string, or a data frame of a comment thread with a
+#'   `text` column and optionally `author` and `time`.
+#' @param other A named list of any other styles (e.g. `list(locked =
+#'   TRUE)`), which are kept with the data but not validated or shown.
+#' @return A `stylish` vector.
+#' @seealso [style()] to get and change styles, [unstyle()] to remove them,
+#'   [reply()] to reply to comments.
+#' @examples
+#' x <- new_style(
+#'   c(12.1, 13.4, 99),
+#'   aes = list(font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE))),
+#'   cell = list(fill = c(NA, NA, "yellow"), border = list(bottom = list(style = "double"))),
+#'   comment = c(NA, NA, "Sensor fault?")
+#' )
+#' x
+#' x * 2
+#' style(x)$aes$font$bold
+#' style(x)$comment
+#' @export
+new_style <- function(x, aes = list(), cell = list(), comment = NULL, other = list()) {
+  style <- list(aes = aes, cell = cell, comment = comment, other = other)
+  new_stylish(x, as_style(style, vctrs::vec_size(x)))
+}
+
+#' Get, set and remove styles
+#'
+#' `style()` returns the styles of a vector as a list of `aes`, `cell`,
+#' `comment` and `other`, with one value per element at every level (see
+#' [new_style()]). Vectors without styles have every style unset.
+#'
+#' `style<-` replaces the styles, validating them as [new_style()] does, and
+#' turns a plain vector into a [stylish][new_style] one. Change a single
+#' style with e.g. `style(x)$cell$fill <- "red"`.
+#'
+#' `unstyle()` returns the data without its styles.
+#'
+#' @param x A vector.
+#' @param value A list of styles: `aes`, `cell`, `comment` and `other`.
+#' @return `style()`: a list. `style<-`: a stylish vector. `unstyle()`: the
+#'   data. `is_stylish()`: `TRUE` or `FALSE`.
+#' @examples
+#' x <- new_style(1:3, aes = list(font = list(bold = TRUE)))
+#' style(x)$aes$font$bold
+#'
+#' style(x)$cell$fill <- c("red", NA, NA)
+#' style(x)$comment <- "checked"
+#' x
+#'
+#' unstyle(x)
+#' @export
+style <- function(x) {
+  if (is_stylish(x)) {
+    return(x@style)
+  }
+  as_style(list(), vctrs::vec_size(x))
+}
+
+#' @rdname style
+#' @export
+`style<-` <- function(x, value) {
+  new_stylish(x, as_style(value, vctrs::vec_size(unstyle(x))))
+}
+
+#' @rdname style
+#' @export
+unstyle <- function(x) {
+  if (!inherits(x, "stylish")) {
+    return(x)
+  }
+  attr(x, "style") <- NULL
+  attr(x, "S7_class") <- NULL
+  cls <- setdiff(oldClass(x), c("stylish", "S7_object"))
+  class(x) <- if (length(cls) > 0L) cls else NULL
+  x
+}
+
+#' @rdname style
+#' @export
+is_stylish <- function(x) {
+  inherits(x, "stylish")
+}
+
+# Vector methods ---------------------------------------------------------------
+
+#' @export
+`[.stylish` <- function(x, i, ...) {
+  data <- unstyle(x)
+  if (missing(i)) {
+    return(x)
+  }
+  idx <- vctrs::vec_as_location(i, vctrs::vec_size(data), names = names(data))
+  new_stylish(data[idx], slice_style(x@style, idx))
+}
+
+#' @export
+`[<-.stylish` <- function(x, i, value) {
+  data <- unstyle(x)
+  style <- x@style
+  idx <- if (missing(i)) seq_along(data) else vctrs::vec_as_location(i, length(data), names = names(data))
+  if (is_stylish(value)) {
+    new <- vctrs::vec_recycle(value, length(idx))
+    style <- map2_leaves(style, slice_style(new@style, seq_along(idx)), function(old, new) {
+      if (is.null(old)) {
+        old <- vctrs::vec_init(new, length(data))
+      }
+      if (!is.null(new)) {
+        vctrs::vec_slice(old, idx) <- new
+      }
+      old
+    })
+    value <- unstyle(value)
+  }
+  data[idx] <- value
+  # growing the data grows the styles with unset values
+  n <- vctrs::vec_size(data)
+  style <- map_leaves(style, function(leaf) {
+    if (vctrs::vec_size(leaf) < n) {
+      leaf <- vctrs::vec_c(leaf, vctrs::vec_init(leaf, n - vctrs::vec_size(leaf)))
+    }
+    leaf
+  })
+  new_stylish(data, style)
+}
+
+#' @export
+`[[.stylish` <- function(x, i, ...) {
+  unstyle(x)[[i, ...]]
+}
+
+#' @export
+c.stylish <- function(...) {
+  dots <- list(...)
+  sizes <- vapply(dots, vctrs::vec_size, integer(1))
+  styles <- lapply(dots, style)
+  data <- do.call(c, lapply(dots, unstyle))
+  new_stylish(data, combine_rows(styles, sizes))
+}
+
+#' @export
+rep.stylish <- function(x, ...) {
+  idx <- rep(seq_along(unstyle(x)), ...)
+  x[idx]
+}
+
+#' @export
+rev.stylish <- function(x) {
+  x[rev(seq_along(unstyle(x)))]
+}
+
+#' @export
+unique.stylish <- function(x, ...) {
+  x[!duplicated(unstyle(x), ...)]
+}
+
+#' @export
+as.list.stylish <- function(x, ...) {
+  lapply(seq_along(unstyle(x)), function(i) x[i])
+}
+
+#' @export
+as.data.frame.stylish <- function(x, row.names = NULL, optional = FALSE, ...,
+                                  nm = deparse1(substitute(x))) {
+  out <- list(x)
+  if (!optional) {
+    names(out) <- nm
+  }
+  attr(out, "row.names") <- .set_row_names(length(unstyle(x)))
+  class(out) <- "data.frame"
+  out
+}
+
+# The styles of several stylish vectors, end to end: leaves present in some
+# styles only (in `other`) are unset elsewhere.
+combine_rows <- function(styles, sizes) {
+  combine <- function(leaves) {
+    proto <- Find(Negate(is.null), leaves)
+    leaves <- Map(function(leaf, n) leaf %||% vctrs::vec_init(proto, n), leaves, sizes)
+    vctrs::vec_c(!!!leaves)
+  }
+  walk <- function(nodes) {
+    first <- Find(Negate(is.null), nodes)
+    if (is_group(first)) {
+      nms <- unique(unlist(lapply(nodes, names)))
+      out <- lapply(nms, function(nm) walk(lapply(nodes, function(node) node[[nm]])))
+      names(out) <- nms
+      return(out)
+    }
+    combine(nodes)
+  }
+  walk(styles)
+}
