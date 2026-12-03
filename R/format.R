@@ -278,9 +278,12 @@ format.pillar_shaft_stylish <- function(x, width, ...) {
   inner <- format(x$inner, width = value_width)
   general <- attr(inner, "align") %||% "left"
   text <- as.character(unclass(inner))
-  # a font colour replaces pillar's own colours (e.g. grey digits, red NA)
-  recolour <- !is.na(s$font$color)
-  text[recolour] <- cli::ansi_strip(text[recolour])
+  # a font colour or underline replaces pillar's own styling (grey digits,
+  # red negatives and NA, underlined digit groups), which would break it
+  own <- !is.na(s$font$color) |
+    (!is.na(s$font$underline) & s$font$underline != "none") |
+    border_char(s$cell$border$bottom$style) != ""
+  text[own] <- cli::ansi_strip(text[own])
   pillar::new_ornament(style_cells(text, s, value_width, general), width = width, align = "left")
 }
 

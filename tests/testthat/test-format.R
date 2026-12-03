@@ -233,3 +233,13 @@ test_that("the note marker sits inside the right border", {
   x <- new_style(c(1, 2), cell = list(border = list(style = "thin")), note = c(NA, "check"))
   expect_equal(format_cells(x), c("│1 │", "│2*│"))
 })
+
+test_that("an underline replaces pillar's own underlined digit groups", {
+  local_reproducible_output(crayon = TRUE)
+  rlang::local_options(cli.num_colors = 256)
+  x <- new_style(1250.5, font = list(underline = "single_accounting"))
+  cell <- as.character(format(pillar::pillar_shaft(x), width = 5))
+  # one underline, opened once and closed once, across the cell
+  expect_equal(lengths(regmatches(cell, gregexpr("\033[4m", cell, fixed = TRUE))), 1L)
+  expect_equal(lengths(regmatches(cell, gregexpr("\033[24m", cell, fixed = TRUE))), 1L)
+})
