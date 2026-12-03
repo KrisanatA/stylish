@@ -104,6 +104,41 @@ style(x[c(3, 1)])$cell$fill
 style(c(x, y))$cell$fill
 ```
 
+## How styles are printed
+
+In a colour-capable console, and on this website, values are printed with their styles. A console line can't show every style, so some are drawn as the nearest thing and some aren't drawn at all.
+
+| Style | Printed as |
+|:--|:--|
+| `font$color`, `bold`, `italic`, `strike` | As set. Black text without a fill keeps the console's colour, to stay readable on dark backgrounds. |
+| `font$underline` | `"single"` and `"double"` underline the value. `"single_accounting"` and `"double_accounting"` underline the whole cell. |
+| `cell$fill` | The background of the whole cell. |
+| `cell$align$horizontal` | Padding. `"fill"` repeats the value across the cell, `"center_continuous"` and `"distributed"` are centred, and `"justify"` is left-aligned. `"general"` aligns numbers, dates and times to the right and text to the left. |
+| `cell$border$left`, `$right` | Box-drawing lines in the border's colour: `│` thin, `┃` medium or thick, `┆` `┊` `┇` dashed or dotted, `║` double. Neighbouring borders touch. |
+| `cell$border$bottom` | An underline across the cell, double for `"double"`, unless the font is underlined: the font underline takes priority. |
+| `cell$border$top` | An overline across the cell, in terminals that support it. |
+| `note` | A `*` inside the cell's right border, and the notes listed below the values. |
+| `font$family`, `size`, `vert_align`; `cell$align$vertical`; the colour and weight of top and bottom borders | Not drawn. They are kept, so other outputs (such as a spreadsheet) can use them. |
+
+```{r print-styles}
+p <- new_style(
+  c(1250.5, -80, 99.95),
+  font = list(underline = c("double_accounting", NA, "single"), color = c(NA, "red", NA)),
+  cell = list(
+    fill = c(NA, NA, "yellow"),
+    border = list(style = "thin", bottom = list(style = c(NA, NA, "double")))
+  ),
+  note = c(NA, "Refund", NA)
+)
+p
+```
+
+Double underlines and overlines depend on the terminal: where they aren't supported, a double underline shows as a single one and an overline isn't shown. On this website both show as a single underline and no overline. In a tibble, values are formatted as pillar formats the data (for example, numbers line up on their decimal point), and the styles are applied on top.
+
+```{r print-tibble}
+tibble::tibble(id = 1:3, amount = p)
+```
+
 ## Other styles
 
 The `other` argument holds any styles beyond the standard ones, such as `locked` or `merged`. They are kept through subsetting and combining, and compared like any other style, but are not validated or shown.

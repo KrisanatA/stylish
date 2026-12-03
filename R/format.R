@@ -2,11 +2,24 @@
 #
 # format() gives the data's plain text, so stylish vectors format like their
 # data everywhere (data frames, paste(), ...). Printing, and tibble columns,
-# show each element with its styles applied as ANSI escapes where the
-# console supports colour: font colour, fill as the background colour, bold,
-# italic, underline and strikethrough, alignment as padding, and left/right
-# borders as box-drawing lines. Elements with notes are marked with `*`,
-# and print() lists the notes below the values.
+# show each element with its styles applied as ANSI escapes (SGR) where the
+# console supports colour:
+#
+#   font      colour, bold, italic, strikethrough; single and double
+#             underline on the text, accounting underlines across the cell
+#   cell      fill as the background; horizontal alignment as padding
+#             (see align_as()); left/right borders as box-drawing lines in
+#             their colour; bottom border as an underline (unless the font
+#             is underlined, which takes priority) and top border as an
+#             overline, across the cell
+#   note      a `*` inside the right border, and a list below the values
+#
+# Not drawn, as a console line can't show them: font family, size and
+# vertical alignment (superscript/subscript), vertical alignment of the
+# cell, and the colour, weight and dashes of top/bottom borders.
+#
+# print() formats values like base R; tibble columns use the data's own
+# pillar shaft. Both style cells with style_cells().
 
 #' @export
 format.stylish <- function(x, ...) {

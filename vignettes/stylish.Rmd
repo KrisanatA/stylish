@@ -34,7 +34,7 @@ x <- new_style(
 x
 ```
 
-In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underline and strikethrough, alignment as padding, and left and right borders as box-drawing lines. Elements with a note are marked with `*`, and the notes are listed below.
+In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underlines and strikethrough, alignment as padding, and borders. Elements with a note are marked with `*`, and the notes are listed below. See [how styles are printed](styles.html#how-styles-are-printed) for the details.
 
 Other kinds of data work the same way, and keep their own behaviour.
 
