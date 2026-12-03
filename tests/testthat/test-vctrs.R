@@ -1,6 +1,6 @@
 test_that("proxy and restore round trip", {
   x <- new_style(c(1, 2, 3), cell = list(fill = c("red", "green", "blue")),
-                 comment = c("a", NA, "c"), other = list(locked = TRUE))
+                 note = c("a", NA, "c"), other = list(locked = TRUE))
   p <- vctrs::vec_proxy(x)
   expect_s3_class(p, "data.frame")
   expect_named(p, c("data", "style"))
@@ -8,7 +8,7 @@ test_that("proxy and restore round trip", {
   expect_true(is_stylish(r))
   expect_equal(unstyle(r), unstyle(x))
   expect_equal(style(r)$cell$fill, style(x)$cell$fill)
-  expect_equal(format(style(r)$comment), format(style(x)$comment))
+  expect_equal(format(style(r)$note), format(style(x)$note))
   expect_equal(style(r)$other$locked, rep(TRUE, 3))
 })
 
@@ -66,7 +66,7 @@ test_that("a data.frame column of stylish data works", {
 test_that("dplyr filter and arrange keep styles", {
   skip_if_not_installed("dplyr")
   x <- new_style(c(3, 1, 2), cell = list(fill = c("red", "green", "blue")),
-                 comment = c("c3", "c1", "c2"))
+                 note = c("c3", "c1", "c2"))
   tb <- tibble::tibble(id = 1:3, x = x)
 
   f <- dplyr::filter(tb, id > 1)
@@ -76,7 +76,7 @@ test_that("dplyr filter and arrange keep styles", {
   a <- dplyr::arrange(tb, x)
   expect_equal(unstyle(a$x), c(1, 2, 3))
   expect_equal(style(a$x)$cell$fill, c("#00FF00", "#0000FF", "#FF0000"))
-  expect_equal(format(style(a$x)$comment), c("c1", "c2", "c3"))
+  expect_equal(format(style(a$x)$note), c("c1", "c2", "c3"))
 
   d <- dplyr::arrange(tb, dplyr::desc(x))
   expect_equal(unstyle(d$x), c(3, 2, 1))

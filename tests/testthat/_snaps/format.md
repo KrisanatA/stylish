@@ -5,7 +5,7 @@
     Output
       <stylish<dbl>[3]>
       [1] 12.1  13.4  99.0*
-      # Comments:
+      # Notes:
       #   [3] Sensor fault?
 
 ---
@@ -16,7 +16,7 @@
     Output
       <stylish<dbl>[3]>
       [1] 12.1  13.4  99.0*
-      # Comments:
+      # Notes:
       #   [3] Sensor fault? (+1 reply)
 
 # snapshot: printing a tibble
@@ -59,13 +59,13 @@
       Caused by error in `grDevices::col2rgb()`:
       ! invalid color name 'notacolour'
     Code
-      new_style(1, comment = list(1))
+      new_style(1, note = list(1))
     Condition
       Error in `new_style()`:
-      ! Element 1 of `comment` must be a string, a data frame or `NULL`, not a number.
+      ! Element 1 of `note` must be a string, a data frame or `NULL`, not a number.
     Code
       reply(1:2, 1, "x")
     Condition
       Error in `reply()`:
-      ! `x` must be a <stylish> vector or its comments.
+      ! `x` must be a <stylish> vector or its notes.
 

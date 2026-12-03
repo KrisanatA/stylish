@@ -55,7 +55,7 @@ keep_matching <- function(x, y) {
   }
   same <- vctrs::vec_equal(x, y, na_equal = TRUE)
   if (is.list(x)) {
-    # comment threads: kept when identical
+    # note threads: kept when identical
     same <- mapply(identical, vctrs::vec_data(x), vctrs::vec_data(y))
   }
   vctrs::vec_assign(x, !same, vctrs::vec_init(x, sum(!same)))

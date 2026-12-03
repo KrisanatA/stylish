@@ -5,7 +5,7 @@
 \alias{new_style}
 \title{Styled vectors}
 \usage{
-new_style(x, aes = list(), cell = list(), comment = NULL, other = list())
+new_style(x, aes = list(), cell = list(), note = NULL, other = list())
 }
 \arguments{
 \item{x}{A vector.}
@@ -16,9 +16,9 @@ below).}
 \item{cell}{A list of styles for the cell: \code{fill} and \code{border} (see
 below).}
 
-\item{comment}{Comments: a character vector (one comment per element,
+\item{note}{Notes: a character vector (one note per element,
 \code{NA} for none), or a list with one element per element of \code{x}, each
-\code{NULL} (none), a string, or a data frame of a comment thread with a
+\code{NULL} (none), a string, or a data frame of a note thread with a
 \code{text} column and optionally \code{author} and \code{time}.}
 
 \item{other}{A named list of any other styles (e.g. \code{list(locked = TRUE)}), which are kept with the data but not validated or shown.}
@@ -28,7 +28,7 @@ A \code{stylish} vector.
 }
 \description{
 \code{new_style()} wraps a vector with styles: how each value is drawn (font,
-alignment), the cell around it (fill, borders) and comments. The result
+alignment), the cell around it (fill, borders) and notes. The result
 is a \code{stylish} vector that behaves like the data in computations, and
 keeps each element's style through subsetting, combining, sorting and
 data frame verbs.
@@ -67,14 +67,14 @@ x <- new_style(
   c(12.1, 13.4, 99),
   aes = list(font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE))),
   cell = list(fill = c(NA, NA, "yellow"), border = list(bottom = list(style = "double"))),
-  comment = c(NA, NA, "Sensor fault?")
+  note = c(NA, NA, "Sensor fault?")
 )
 x
 x * 2
 style(x)$aes$font$bold
-style(x)$comment
+style(x)$note
 }
 \seealso{
 \code{\link[=style]{style()}} to get and change styles, \code{\link[=unstyle]{unstyle()}} to remove them,
-\code{\link[=reply]{reply()}} to reply to comments.
+\code{\link[=reply]{reply()}} to reply to notes.
 }

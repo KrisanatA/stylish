@@ -17,14 +17,14 @@ test_that("matching is element-wise", {
   expect_equal(style(x * y)$cell$fill, c("#FF0000", NA, "#0000FF"))
 })
 
-test_that("comments are kept only when identical", {
-  x <- new_style(1:3, comment = c("a", "b", NA))
-  y <- new_style(1:3, comment = c("a", "c", NA))
+test_that("notes are kept only when identical", {
+  x <- new_style(1:3, note = c("a", "b", NA))
+  y <- new_style(1:3, note = c("a", "c", NA))
   z <- x + y
-  expect_equal(format(style(z)$comment), c("a", NA, NA))
+  expect_equal(format(style(z)$note), c("a", NA, NA))
   # replying to one side makes the threads differ
   y2 <- reply(y, 1, "reply", author = "A", time = as.POSIXct("2024-01-01", tz = "UTC"))
-  expect_equal(format(style(x + y2)$comment), c(NA_character_, NA_character_, NA_character_))
+  expect_equal(format(style(x + y2)$note), c(NA_character_, NA_character_, NA_character_))
 })
 
 test_that("stylish x plain keeps the stylish styles, either side", {

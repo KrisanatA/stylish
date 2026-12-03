@@ -18,7 +18,7 @@ knitr::opts_chunk$set(
 library(stylish)
 ```
 
-stylish attaches formatting and comments to the values of a vector, the way a spreadsheet cell has a font, a fill, borders and a comment. The styles stay with each value as you subset, combine, sort and compute.
+stylish attaches formatting and notes to the values of a vector, the way a spreadsheet cell has a font, a fill, borders and a note. The styles stay with each value as you subset, combine, sort and compute.
 
 ## Styled vectors
 
@@ -29,12 +29,12 @@ x <- new_style(
   c(12.1, 13.4, 99),
   aes = list(font = list(family = "Calibri", bold = c(FALSE, FALSE, TRUE))),
   cell = list(fill = c(NA, NA, "yellow")),
-  comment = c(NA, NA, "Sensor fault?")
+  note = c(NA, NA, "Sensor fault?")
 )
 x
 ```
 
-In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underline and strikethrough, alignment as padding, and left and right borders as box-drawing lines. Elements with a comment are marked with `*`, and the comments are listed below.
+In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underline and strikethrough, alignment as padding, and left and right borders as box-drawing lines. Elements with a note are marked with `*`, and the notes are listed below.
 
 Other kinds of data work the same way, and keep their own behaviour.
 
@@ -66,7 +66,7 @@ Styles are grouped by what they describe, to a standard depth of two levels (`ae
 | | `vertical` | `"top"`, `"center"`, `"bottom"`, `"justify"`, `"distributed"` |
 | `cell` | `fill` | Colour |
 | `cell$border` | `left`, `right`, `top`, `bottom` | Each with a `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`, `"dotted"`, `"double"`, `"hair"`, ...) and a `color` |
-| `comment` | | A string per element, or comment threads (see below) |
+| `note` | | A string per element, or note threads (see below) |
 | `other` | | Any extra styles, not validated |
 
 Colours are `"#RRGGBB"` strings or R colour names, and are stored as `"#RRGGBB"`. Anything else is rejected with an error that names the offending style.
@@ -103,7 +103,7 @@ Assigning to a plain vector turns it into a styled one, and assigning the whole 
 
 ```{r change-plain}
 z <- 1:3
-style(z)$comment <- "checked"
+style(z)$note <- "checked"
 z
 ```
 
@@ -114,14 +114,14 @@ style(x[c(3, 1)])$cell$fill
 style(c(x, y))$cell$fill
 ```
 
-## Comments and threads
+## Notes and threads
 
-A comment is free form. Give a character vector with one comment per element (`NA` for none), or a list that mixes `NULL`, strings and thread data frames with `author`, `text` and `time` columns.
+A note is free form. Give a character vector with one note per element (`NA` for none), or a list that mixes `NULL`, strings and thread data frames with `author`, `text` and `time` columns.
 
-```{r comments}
+```{r notes}
 v <- new_style(
   1:3,
-  comment = list(
+  note = list(
     NULL,
     "Estimated",
     data.frame(
@@ -134,17 +134,17 @@ v <- new_style(
 v
 ```
 
-`style(v)$comment` holds each element's thread as a tibble, or `NULL` where there is none.
+`style(v)$note` holds each element's thread as a tibble, or `NULL` where there is none.
 
-```{r comment-thread}
-style(v)$comment[[3]]
+```{r note-thread}
+style(v)$note[[3]]
 ```
 
-Add to a thread with `reply()`, giving the positions, the text and optionally the author. It starts a thread where there is none, and turns a single comment into a thread.
+Add to a thread with `reply()`, giving the positions, the text and optionally the author. It starts a thread where there is none, and turns a single note into a thread.
 
 ```{r reply}
 v <- reply(v, 2, "Who estimated it?", author = "Ada")
-style(v)$comment[[2]]
+style(v)$note[[2]]
 ```
 
 ## Computing with styled vectors
@@ -184,7 +184,7 @@ df <- tibble(
   value = new_style(
     c(1.5, 2, 3.2, 4),
     cell = list(fill = c("red", NA, "blue", NA)),
-    comment = c("low", NA, NA, "high")
+    note = c("low", NA, NA, "high")
   )
 )
 df

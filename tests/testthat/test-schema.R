@@ -1,7 +1,7 @@
 test_that("every style is unset by default, with one value per element", {
   x <- new_style(1:3)
   s <- style(x)
-  expect_named(s, c("aes", "cell", "comment", "other"))
+  expect_named(s, c("aes", "cell", "note", "other"))
   expect_named(s$aes, c("font", "align"))
   expect_named(
     s$aes$font,
@@ -29,7 +29,7 @@ test_that("styles of the wrong length error", {
     "length 1 or 3"
   )
   expect_error(new_style(1:3, cell = list(fill = c("red", "blue"))), "length 1 or 3")
-  expect_error(new_style(1:3, comment = c("a", "b")), "length 1 or 3")
+  expect_error(new_style(1:3, note = c("a", "b")), "length 1 or 3")
   expect_error(new_style(1:3, other = list(locked = c(TRUE, FALSE))), "length 1 or 3")
 })
 

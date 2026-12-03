@@ -10,7 +10,7 @@ reference:
       - unstyle
       - is_stylish
       - stylish
-  - title: Comments
+  - title: Notes
     contents:
       - reply
   - title: Extending

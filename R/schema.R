@@ -9,7 +9,7 @@
 #   cell     the box around the value
 #     fill     a colour vector
 #     border   left, right, top, bottom; each with style and color
-#   comment  a stylish_comment vector (R/comment.R)
+#   note  a stylish_note vector (R/note.R)
 #   other    anything else, e.g. list(locked = TRUE); not validated
 #
 # style_schema() is the one place the standard styles are defined. Every leaf
@@ -81,14 +81,14 @@ style_schema <- function() {
 # Normalising ------------------------------------------------------------------
 
 # A complete style for `n` elements from the user's (possibly partial) input:
-# every standard leaf present with length `n` (NA where unset), comments as a
-# stylish_comment vector, and `other` with every leaf recycled to `n`.
+# every standard leaf present with length `n` (NA where unset), notes as a
+# stylish_note vector, and `other` with every leaf recycled to `n`.
 as_style <- function(style = list(), n, call = rlang::caller_env()) {
   if (is.null(style)) {
     style <- list()
   }
   check_named_list(style, "style", call = call)
-  check_names(style, c("aes", "cell", "comment", "other"), "style", call = call)
+  check_names(style, c("aes", "cell", "note", "other"), "style", call = call)
   schema <- style_schema()
   cell <- style$cell
   if (!is.null(cell$border)) {
@@ -97,7 +97,7 @@ as_style <- function(style = list(), n, call = rlang::caller_env()) {
   list(
     aes = normalise_group(style$aes, schema$aes, n, "aes", call),
     cell = normalise_group(cell, schema$cell, n, "cell", call),
-    comment = as_stylish_comment(style$comment, n, arg = "comment", call = call),
+    note = as_stylish_note(style$note, n, arg = "note", call = call),
     other = normalise_other(style$other, n, "other", call)
   )
 }

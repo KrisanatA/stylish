@@ -1,5 +1,5 @@
 Package: stylish
-Title: Styled Vectors with Cell Formatting and Comments
+Title: Styled Vectors with Cell Formatting and Notes
 Version: 0.0.0.9000
 Authors@R: c(
     person("Krisanat", "Anukarnsakulchularp", , "Krisanat.Anukarnsakulchularp1@monash.edu", role = c("aut", "cre")),
@@ -7,7 +7,7 @@ Authors@R: c(
            comment = c(ORCID = "0000-0001-6729-7695"))
   )
 Description: Attach cell-level formatting (fonts, alignment, fills,
-    borders) and comment threads to any vector. Styled vectors behave like
+    borders) and note threads to any vector. Styled vectors behave like
     their underlying data in computations, keep their styles through
     subsetting, combining and data frame verbs, and print with their
     styles in the console.
@@ -20,7 +20,7 @@ Imports:
     grDevices,
     pillar,
     rlang,
-    S7,
+    S7 (>= 1.0.0),
     stats,
     tibble,
     utils,
@@ -35,8 +35,8 @@ Config/roxygen2/version: 8.1.1
 Collate: 
     'stylish.R'
     'combine.R'
-    'comment.R'
     'format.R'
+    'note.R'
     'schema.R'
     'stylish-package.R'
     'vctrs.R'

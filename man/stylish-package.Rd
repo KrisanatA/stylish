@@ -3,9 +3,9 @@
 \docType{package}
 \name{stylish-package}
 \alias{stylish-package}
-\title{stylish: Styled Vectors with Cell Formatting and Comments}
+\title{stylish: Styled Vectors with Cell Formatting and Notes}
 \description{
-Attach cell-level formatting (fonts, alignment, fills, borders) and comment threads to any vector. Styled vectors behave like their underlying data in computations, keep their styles through subsetting, combining and data frame verbs, and print with their styles in the console.
+Attach cell-level formatting (fonts, alignment, fills, borders) and note threads to any vector. Styled vectors behave like their underlying data in computations, keep their styles through subsetting, combining and data frame verbs, and print with their styles in the console.
 }
 \author{
 \strong{Maintainer}: Krisanat Anukarnsakulchularp \email{Krisanat.Anukarnsakulchularp1@monash.edu}

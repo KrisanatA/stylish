@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
 <!-- badges: start -->
 <!-- badges: end -->
 
-stylish attaches cell-level formatting and comments to any vector. A styled vector carries each element's font, alignment, fill, borders and comment threads alongside its values, yet still behaves like the underlying data: you can do arithmetic on it, summarise it, fit models to it, and subset, combine or sort it without losing any element's styles. It is built on S7, and works in tibbles and dplyr pipelines.
+stylish attaches cell-level formatting and notes to any vector. A styled vector carries each element's font, alignment, fill, borders and note threads alongside its values, yet still behaves like the underlying data: you can do arithmetic on it, summarise it, fit models to it, and subset, combine or sort it without losing any element's styles. It is built on S7, and works in tibbles and dplyr pipelines.
 
 ## Installation
 
@@ -39,7 +39,7 @@ x <- new_style(
   c(12.1, 13.4, 99),
   aes = list(font = list(bold = c(FALSE, FALSE, TRUE))),
   cell = list(fill = c(NA, NA, "yellow")),
-  comment = c(NA, NA, "Sensor fault?")
+  note = c(NA, NA, "Sensor fault?")
 )
 x
 ```

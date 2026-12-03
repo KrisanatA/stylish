@@ -5,8 +5,8 @@
 # show each element with its styles applied as ANSI escapes where the
 # console supports colour: font colour, fill as the background colour, bold,
 # italic, underline and strikethrough, alignment as padding, and left/right
-# borders as box-drawing lines. Elements with comments are marked with `*`,
-# and print() lists the comments below the values.
+# borders as box-drawing lines. Elements with notes are marked with `*`,
+# and print() lists the notes below the values.
 
 #' @export
 format.stylish <- function(x, ...) {
@@ -39,20 +39,20 @@ print.stylish <- function(x, ...) {
       sep = ""
     )
   }
-  comments <- format(x@style$comment)
-  has <- !is.na(comments)
+  notes <- format(x@style$note)
+  has <- !is.na(notes)
   if (any(has)) {
-    cat(cli::col_grey("# Comments:"), "\n", sep = "")
+    cat(cli::col_grey("# Notes:"), "\n", sep = "")
     for (i in which(has)) {
-      cat(cli::col_grey(paste0("#   [", i, "] ", comments[[i]])), "\n", sep = "")
+      cat(cli::col_grey(paste0("#   [", i, "] ", notes[[i]])), "\n", sep = "")
     }
   }
   invisible(x)
 }
 
 # Each element's text with its styles applied, padded to a common width
-# following its horizontal alignment, with borders and a comment marker.
-format_cells <- function(x, mark_comments = TRUE) {
+# following its horizontal alignment, with borders and a note marker.
+format_cells <- function(x, mark_notes = TRUE) {
   # unpadded, so pad_align() can align each value
   text <- format(unstyle(x), trim = TRUE, justify = "none")
   text[is.na(text)] <- "NA"
@@ -62,8 +62,8 @@ format_cells <- function(x, mark_comments = TRUE) {
   text <- pad_align(text, width, align, unstyle(x))
   text <- style_text(text, s)
   text <- add_borders(text, s$cell$border)
-  if (mark_comments) {
-    marked <- has_comment(s$comment)
+  if (mark_notes) {
+    marked <- has_note(s$note)
     text[marked] <- paste0(text[marked], cli::col_grey("*"))
     text[!marked & any(marked)] <- paste0(text[!marked & any(marked)], " ")
   }

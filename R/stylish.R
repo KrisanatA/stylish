@@ -7,8 +7,8 @@
 # ...) keep working, and the data's attributes are kept.
 #
 # All styles live in the one `style` property (a nested list, see
-# R/schema.R): S7 doesn't allow a property called `comment` (it clashes with
-# base R's comment attribute), and one property lets styles nest freely.
+# R/schema.R), so styles nest freely and extra styles (`other`) need no new
+# properties.
 
 # The parent of the S7 class: an S3 class whose "constructor" accepts any
 # vector, so the stylish class can wrap data of any type. The class is
@@ -25,7 +25,10 @@ stylish <- new_class(
   properties = list(style = class_list),
   constructor = function(.data = logical(), style = list()) {
     .data <- unstyle(.data)
-    obj <- new_object(.data, style = as_style(style, vctrs::vec_size(.data)))
+    # marked as the S3 parent for new_object(); the data's own classes are
+    # restored below
+    parent <- structure(.data, class = c("stylish_data", oldClass(.data)))
+    obj <- new_object(parent, style = as_style(style, vctrs::vec_size(.data)))
     class(obj) <- c("stylish", oldClass(.data), "S7_object")
     obj
   },
@@ -47,23 +50,39 @@ stylish <- new_class(
 # result keeps.
 new_stylish <- function(data, style, like = NULL) {
   data <- unstyle(data)
-  prefix <- "stylish"
-  s7_class <- stylish
-  if (is_stylish(like)) {
-    cls <- class(like)
-    prefix <- cls[seq_len(match("stylish", cls))]
-    s7_class <- attr(like, "S7_class") %||% stylish
+  if (!is_stylish(like)) {
+    like <- stylish_prototype()
+  }
+  cls <- class(like)
+  prefix <- cls[seq_len(match("stylish", cls))]
+  # S7's own attributes (which differ between S7 versions)
+  s7 <- s7_attributes(like)
+  for (nm in names(s7)) {
+    attr(data, nm) <- s7[[nm]]
   }
   attr(data, "style") <- style
-  attr(data, "S7_class") <- s7_class
   class(data) <- c(prefix, oldClass(data), "S7_object")
   data
 }
 
+s7_attributes <- function(x) {
+  a <- attributes(x)
+  a[grepl("^_?S7_", names(a))]
+}
+
+# A stylish vector made by the S7 constructor, to copy S7's attributes from.
+stylish_prototype <- local({
+  proto <- NULL
+  function() {
+    if (is.null(proto)) proto <<- stylish()
+    proto
+  }
+})
+
 #' Styled vectors
 #'
 #' `new_style()` wraps a vector with styles: how each value is drawn (font,
-#' alignment), the cell around it (fill, borders) and comments. The result
+#' alignment), the cell around it (fill, borders) and notes. The result
 #' is a `stylish` vector that behaves like the data in computations, and
 #' keeps each element's style through subsetting, combining, sorting and
 #' data frame verbs.
@@ -98,36 +117,36 @@ new_stylish <- function(data, style, like = NULL) {
 #'   below).
 #' @param cell A list of styles for the cell: `fill` and `border` (see
 #'   below).
-#' @param comment Comments: a character vector (one comment per element,
+#' @param note Notes: a character vector (one note per element,
 #'   `NA` for none), or a list with one element per element of `x`, each
-#'   `NULL` (none), a string, or a data frame of a comment thread with a
+#'   `NULL` (none), a string, or a data frame of a note thread with a
 #'   `text` column and optionally `author` and `time`.
 #' @param other A named list of any other styles (e.g. `list(locked =
 #'   TRUE)`), which are kept with the data but not validated or shown.
 #' @return A `stylish` vector.
 #' @seealso [style()] to get and change styles, [unstyle()] to remove them,
-#'   [reply()] to reply to comments.
+#'   [reply()] to reply to notes.
 #' @examples
 #' x <- new_style(
 #'   c(12.1, 13.4, 99),
 #'   aes = list(font = list(family = "Calibri", size = 11, bold = c(FALSE, FALSE, TRUE))),
 #'   cell = list(fill = c(NA, NA, "yellow"), border = list(bottom = list(style = "double"))),
-#'   comment = c(NA, NA, "Sensor fault?")
+#'   note = c(NA, NA, "Sensor fault?")
 #' )
 #' x
 #' x * 2
 #' style(x)$aes$font$bold
-#' style(x)$comment
+#' style(x)$note
 #' @export
-new_style <- function(x, aes = list(), cell = list(), comment = NULL, other = list()) {
-  style <- list(aes = aes, cell = cell, comment = comment, other = other)
+new_style <- function(x, aes = list(), cell = list(), note = NULL, other = list()) {
+  style <- list(aes = aes, cell = cell, note = note, other = other)
   new_stylish(x, as_style(style, vctrs::vec_size(x)))
 }
 
 #' Get, set and remove styles
 #'
 #' `style()` returns the styles of a vector as a list of `aes`, `cell`,
-#' `comment` and `other`, with one value per element at every level (see
+#' `note` and `other`, with one value per element at every level (see
 #' [new_style()]). Vectors without styles have every style unset.
 #'
 #' `style<-` replaces the styles, validating them as [new_style()] does, and
@@ -137,7 +156,7 @@ new_style <- function(x, aes = list(), cell = list(), comment = NULL, other = li
 #' `unstyle()` returns the data without its styles.
 #'
 #' @param x A vector.
-#' @param value A list of styles: `aes`, `cell`, `comment` and `other`.
+#' @param value A list of styles: `aes`, `cell`, `note` and `other`.
 #' @return `style()`: a list. `style<-`: a stylish vector. `unstyle()`: the
 #'   data. `is_stylish()`: `TRUE` or `FALSE`.
 #' @examples
@@ -145,7 +164,7 @@ new_style <- function(x, aes = list(), cell = list(), comment = NULL, other = li
 #' style(x)$aes$font$bold
 #'
 #' style(x)$cell$fill <- c("red", NA, NA)
-#' style(x)$comment <- "checked"
+#' style(x)$note <- "checked"
 #' x
 #'
 #' unstyle(x)
@@ -170,7 +189,9 @@ unstyle <- function(x) {
     return(x)
   }
   attr(x, "style") <- NULL
-  attr(x, "S7_class") <- NULL
+  for (nm in names(s7_attributes(x))) {
+    attr(x, nm) <- NULL
+  }
   # drop the stylish class and its subclasses, keeping the data's classes
   cls <- oldClass(x)
   cls <- setdiff(cls[-seq_len(match("stylish", cls))], c("stylish_data", "S7_object"))

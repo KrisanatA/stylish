@@ -18,7 +18,7 @@ is_stylish(x)
 \arguments{
 \item{x}{A vector.}
 
-\item{value}{A list of styles: \code{aes}, \code{cell}, \code{comment} and \code{other}.}
+\item{value}{A list of styles: \code{aes}, \code{cell}, \code{note} and \code{other}.}
 }
 \value{
 \code{style()}: a list. \verb{style<-}: a stylish vector. \code{unstyle()}: the
@@ -26,7 +26,7 @@ data. \code{is_stylish()}: \code{TRUE} or \code{FALSE}.
 }
 \description{
 \code{style()} returns the styles of a vector as a list of \code{aes}, \code{cell},
-\code{comment} and \code{other}, with one value per element at every level (see
+\code{note} and \code{other}, with one value per element at every level (see
 \code{\link[=new_style]{new_style()}}). Vectors without styles have every style unset.
 }
 \details{
@@ -41,7 +41,7 @@ x <- new_style(1:3, aes = list(font = list(bold = TRUE)))
 style(x)$aes$font$bold
 
 style(x)$cell$fill <- c("red", NA, NA)
-style(x)$comment <- "checked"
+style(x)$note <- "checked"
 x
 
 unstyle(x)

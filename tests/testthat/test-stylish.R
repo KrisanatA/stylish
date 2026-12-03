@@ -70,8 +70,8 @@ test_that("nested style assignment works", {
   style(x)$aes$font$bold <- c(TRUE, FALSE, TRUE)
   expect_equal(style(x)$aes$font$bold, c(TRUE, FALSE, TRUE))
   expect_equal(style(x)$cell$fill, rep("#FF0000", 3))
-  style(x)$comment <- "checked"
-  expect_equal(format(style(x)$comment), rep("checked", 3))
+  style(x)$note <- "checked"
+  expect_equal(format(style(x)$note), rep("checked", 3))
 
   y <- 1:2
   style(y)$cell$fill <- "blue"
@@ -81,11 +81,11 @@ test_that("nested style assignment works", {
 
 test_that("subsetting keeps each element's style", {
   x <- new_style(c(10, 20, 30), cell = list(fill = c("red", "green", "blue")),
-                 comment = c("a", NA, "c"))
+                 note = c("a", NA, "c"))
   y <- x[c(3, 1)]
   expect_equal(unstyle(y), c(30, 10))
   expect_equal(style(y)$cell$fill, c("#0000FF", "#FF0000"))
-  expect_equal(format(style(y)$comment), c("c", "a"))
+  expect_equal(format(style(y)$note), c("c", "a"))
   expect_equal(style(x[-1])$cell$fill, c("#00FF00", "#0000FF"))
   expect_equal(style(x[c(TRUE, FALSE, TRUE)])$cell$fill, c("#FF0000", "#0000FF"))
   expect_identical(x[], x)
@@ -138,11 +138,11 @@ test_that("c() combines data and styles", {
   expect_false(is_stylish(c(0L, x)))
 })
 
-test_that("c() keeps comments and other styles", {
-  x <- new_style(1, comment = "a", other = list(locked = TRUE))
+test_that("c() keeps notes and other styles", {
+  x <- new_style(1, note = "a", other = list(locked = TRUE))
   y <- new_style(2)
   z <- c(x, y)
-  expect_equal(format(style(z)$comment), c("a", NA))
+  expect_equal(format(style(z)$note), c("a", NA))
   expect_equal(style(z)$other$locked, c(TRUE, NA))
 })
 
@@ -176,4 +176,18 @@ test_that("as.data.frame() keeps the stylish column", {
 
 test_that("str() marks stylish vectors", {
   expect_output(str(new_style(1:2)), "<stylish>")
+})
+
+test_that("the stylish() class constructor and subclasses work", {
+  x <- stylish(factor(c("a", "b")), style = list(note = "n"))
+  expect_true(is_stylish(x))
+  expect_s3_class(x, "factor")
+  expect_equal(levels(x), c("a", "b"))
+
+  tagged <- S7::new_class("tagged", parent = stylish, package = NULL)
+  y <- tagged(c(1, 2), style = list(cell = list(fill = "red")))
+  expect_true(is_stylish(y))
+  expect_equal(unstyle(y + 1), c(2, 3))
+  expect_s3_class(y + 1, "tagged")
+  expect_s3_class(y[1], "tagged")
 })
