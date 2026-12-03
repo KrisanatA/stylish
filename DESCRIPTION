@@ -11,7 +11,7 @@ Description: Attach cell-level formatting (fonts, alignment, fills,
     their underlying data in computations, keep their styles through
     subsetting, combining and data frame verbs, and print with their
     styles in the console.
-License: MIT + file LICENSE
+License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
