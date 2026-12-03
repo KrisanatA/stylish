@@ -183,6 +183,69 @@ new_style <- function(x, font = list(), cell = list(), note = NULL, other = list
   new_stylish(x, as_style(style, vctrs::vec_size(x)))
 }
 
+#' Add styles to a vector
+#'
+#' `add_style()` sets the styles it is given and keeps every other style of
+#' `x`, while [new_style()] replaces them all. For example,
+#' `add_style(x, cell = list(fill = "yellow"))` fills the cells and keeps
+#' the font, borders and notes of `x`. A plain vector becomes a
+#' [stylish][new_style] one.
+#'
+#' Styles are given as in [new_style()], and only the properties named are
+#' changed: `cell = list(border = list(style = "thin"))` sets the line style
+#' of every side and keeps their colours. Each value replaces the old one in
+#' every element (`NA` unsets it), with length 1 recycled. The result is
+#' validated like [new_style()].
+#'
+#' To style some elements only, combine with [dplyr::if_else()] or
+#' [dplyr::case_when()]. Base [ifelse()] drops the styles, as it builds
+#' its result from the (plain) condition.
+#'
+#' @inheritParams new_style
+#' @return A `stylish` vector.
+#' @seealso [new_style()] to replace every style, [style()] to change a
+#'   single style.
+#' @examples
+#' x <- new_style(c(3, 8, 1, 6), font = list(bold = c(TRUE, FALSE, FALSE, TRUE)))
+#' y <- add_style(x, cell = list(fill = "yellow"))
+#' y$font$bold
+#' y$cell$fill
+#'
+#' # highlight the values above 5
+#' dplyr::if_else(x > 5, add_style(x, cell = list(fill = "yellow")), x)
+#' @export
+add_style <- function(x, font = list(), cell = list(), note = NULL, other = list()) {
+  call <- rlang::current_env()
+  old <- style(x)
+  new <- old
+  if (!is.null(note)) {
+    new$note <- note
+  }
+  # a border style or colour for every side is set on each side
+  if (is_group(cell) && !is.null(cell$border)) {
+    cell$border <- expand_border(cell$border, call = call)
+  }
+  new$font <- modify_style(old$font, font, "font", call)
+  new$cell <- modify_style(old$cell, cell, "cell", call)
+  new$other <- modify_style(old$other, other, "other", call)
+  new_stylish(x, as_style(new, vctrs::vec_size(unstyle(x)), call = call), like = x)
+}
+
+# `old` with the leaves given in `new` replaced, recursing into groups.
+modify_style <- function(old, new, path, call) {
+  if (is.null(new)) {
+    return(old)
+  }
+  if (!is_group(new) || !is_group(old)) {
+    return(new)
+  }
+  check_named_list(new, path, call = call)
+  for (nm in names(new)) {
+    old[[nm]] <- modify_style(old[[nm]], new[[nm]], paste0(path, "$", nm), call)
+  }
+  old
+}
+
 #' Get, set and remove styles
 #'
 #' `style()` returns the styles of a vector as a list of `font`, `cell`,

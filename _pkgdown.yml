@@ -6,6 +6,7 @@ reference:
   - title: Styled vectors
     contents:
       - new_style
+      - add_style
       - style
       - unstyle
       - is_stylish
