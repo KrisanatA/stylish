@@ -15,6 +15,7 @@ knitr::opts_chunk$set(
 # stylish
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/KrisanatA/stylish/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/KrisanatA/stylish/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 stylish attaches cell-level formatting and notes to any vector. A styled vector carries each element's font, alignment, fill, borders and note threads alongside its values, yet still behaves like the underlying data: you can do arithmetic on it, summarise it, fit models to it, and subset, combine or sort it without losing any element's styles. It is built on S7, and works in tibbles and dplyr pipelines.

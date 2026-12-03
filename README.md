@@ -5,6 +5,7 @@
 
 <!-- badges: start -->
 
+[![R-CMD-check](https://github.com/KrisanatA/stylish/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/KrisanatA/stylish/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 stylish attaches cell-level formatting and notes to any vector. A styled
