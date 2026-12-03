@@ -31,7 +31,7 @@ test_that("vec_ptype2 combines stylish with stylish, and casts data", {
   z <- vctrs::vec_c(x, y)
   expect_equal(unstyle(z), c(1, 2.5))
   expect_equal(style(z)$cell$fill, c("#FF0000", "#0000FF"))
-  expect_equal(vctrs::vec_ptype_full(x), "stylish<integer>")
+  expect_equal(vctrs::vec_ptype_full(x), "stylish[int]")
   expect_equal(vctrs::vec_ptype_abbr(x), "int~")
 })
 

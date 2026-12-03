@@ -35,7 +35,7 @@ as.character.stylish <- function(x, ...) {
 print.stylish <- function(x, ...) {
   data <- unstyle(x)
   n <- vctrs::vec_size(data)
-  cat("<stylish<", vctrs::vec_ptype_abbr(data), ">[", n, "]>\n", sep = "")
+  cat("<", vctrs::vec_ptype_full(x), "[", n, "]>\n", sep = "")
   if (n == 0L) {
     return(invisible(x))
   }

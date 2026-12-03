@@ -25,7 +25,7 @@ test_that("print() shows the data and notes", {
   local_reproducible_output(crayon = FALSE)
   x <- new_style(c(1.5, 22, 3), note = c(NA, "Is this right?", NA))
   out <- capture.output(print(x))
-  expect_match(out[1], "<stylish<dbl>[3]>", fixed = TRUE)
+  expect_match(out[1], "<stylish[dbl][3]>", fixed = TRUE)
   expect_true(any(grepl("Notes", out)))
   expect_true(any(grepl("[2] Is this right?", out, fixed = TRUE)))
   expect_output(print(new_style(numeric())), "\\[0\\]")

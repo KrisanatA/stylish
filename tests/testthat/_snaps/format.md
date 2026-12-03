@@ -3,7 +3,7 @@
     Code
       x
     Output
-      <stylish<dbl>[3]>
+      <stylish[dbl][3]>
       [1] 12.1  13.4  99.0*
       # Notes:
       #   [3] Sensor fault?
@@ -14,7 +14,7 @@
       reply(x, 3, "Yes", author = "Mitchell", time = as.POSIXct(
         "2024-01-01", tz = "UTC"))
     Output
-      <stylish<dbl>[3]>
+      <stylish[dbl][3]>
       [1] 12.1  13.4  99.0*
       # Notes:
       #   [3] Sensor fault? (+1 reply)

@@ -39,7 +39,7 @@ x <- new_style(
   note = c(NA, NA, "Sensor fault?")
 )
 x
-#> <stylish<dbl>[3]>
+#> <stylish[dbl][3]>
 #> [1] 12.1  13.4  99.0*
 #> # Notes:
 #> #   [3] Sensor fault?
@@ -49,14 +49,14 @@ Styled vectors compute like the data, and styles follow the elements.
 
 ``` r
 x * 2
-#> <stylish<dbl>[3]>
+#> <stylish[dbl][3]>
 #> [1]  24.2   26.8  198.0*
 #> # Notes:
 #> #   [3] Sensor fault?
 mean(x)
 #> [1] 41.5
 x[3]
-#> <stylish<dbl>[1]>
+#> <stylish[dbl][1]>
 #> [1] 99*
 #> # Notes:
 #> #   [1] Sensor fault?
@@ -68,7 +68,7 @@ style(x)$cell$fill
 
 ``` r
 add_style(x, font = list(italic = TRUE))
-#> <stylish<dbl>[3]>
+#> <stylish[dbl][3]>
 #> [1] 12.1  13.4  99.0*
 #> # Notes:
 #> #   [3] Sensor fault?

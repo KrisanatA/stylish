@@ -53,7 +53,7 @@ vec_cast.stylish.stylish <- function(x, to, ...) {
 
 #' @export
 vec_ptype_full.stylish <- function(x, ...) {
-  paste0("stylish<", vctrs::vec_ptype_full(unstyle(x)), ">")
+  paste0("stylish[", vctrs::vec_ptype_abbr(unstyle(x)), "]")
 }
 
 # A style list as nested data frames with `n` rows, and back.
