@@ -1,0 +1,233 @@
+---
+title: "Getting started with stylish"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with stylish}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(stylish)
+```
+
+stylish attaches formatting and comments to the values of a vector, the way a spreadsheet cell has a font, a fill, borders and a comment. The styles stay with each value as you subset, combine, sort and compute.
+
+## Styled vectors
+
+`new_style()` wraps any vector (numbers, text, factors, dates) in a `stylish` vector. Each style is either length 1, which is recycled to every element, or has one value per element, with `NA` for unset.
+
+```{r new-style}
+x <- new_style(
+  c(12.1, 13.4, 99),
+  aes = list(font = list(family = "Calibri", bold = c(FALSE, FALSE, TRUE))),
+  cell = list(fill = c(NA, NA, "yellow")),
+  comment = c(NA, NA, "Sensor fault?")
+)
+x
+```
+
+In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underline and strikethrough, alignment as padding, and left and right borders as box-drawing lines. Elements with a comment are marked with `*`, and the comments are listed below.
+
+Other kinds of data work the same way, and keep their own behaviour.
+
+```{r other-types}
+new_style(as.Date("2026-12-03") + 0:1, cell = list(fill = "lightblue"))
+new_style(factor(c("low", "high")), aes = list(font = list(italic = TRUE)))
+```
+
+Use `is_stylish()` to test for a styled vector, and `unstyle()` to get the bare data back.
+
+```{r unstyle}
+is_stylish(x)
+unstyle(x)
+```
+
+## The style hierarchy
+
+Styles are grouped by what they describe, to a standard depth of two levels (`aes$font$bold`). `style()` returns every style as a nested list, with one value per element at each level.
+
+| Group | Style | Values |
+|:--|:--|:--|
+| `aes$font` | `family` | Font name, e.g. `"Calibri"` |
+| | `size` | Size in points |
+| | `bold`, `italic`, `strike` | `TRUE` or `FALSE` |
+| | `underline` | `"none"`, `"single"`, `"double"`, `"single_accounting"`, `"double_accounting"` (`TRUE` means `"single"`) |
+| | `vert_align` | `"baseline"`, `"superscript"`, `"subscript"` |
+| | `color` | Colour |
+| `aes$align` | `horizontal` | `"general"`, `"left"`, `"center"`, `"right"`, `"fill"`, `"justify"`, `"center_continuous"`, `"distributed"` |
+| | `vertical` | `"top"`, `"center"`, `"bottom"`, `"justify"`, `"distributed"` |
+| `cell` | `fill` | Colour |
+| `cell$border` | `left`, `right`, `top`, `bottom` | Each with a `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`, `"dotted"`, `"double"`, `"hair"`, ...) and a `color` |
+| `comment` | | A string per element, or comment threads (see below) |
+| `other` | | Any extra styles, not validated |
+
+Colours are `"#RRGGBB"` strings or R colour names, and are stored as `"#RRGGBB"`. Anything else is rejected with an error that names the offending style.
+
+```{r access}
+style(x)$aes$font$bold
+style(x)$cell$fill
+```
+
+Borders can be given once for all four sides, with per-side overrides.
+
+```{r border}
+b <- new_style(
+  c(5, 3, 8),
+  cell = list(border = list(style = "thin", bottom = list(style = "double")))
+)
+style(b)$cell$border$left$style
+style(b)$cell$border$bottom$style
+```
+
+## Changing styles
+
+Modify a style in place with `style(x)$... <- value`. The new value is validated and recycled like in `new_style()`.
+
+```{r change}
+y <- new_style(1:3)
+style(y)$cell$fill <- c("red", NA, NA)
+style(y)$aes$font$bold <- TRUE
+style(y)$cell$fill
+style(y)$aes$font$bold
+```
+
+Assigning to a plain vector turns it into a styled one, and assigning the whole list replaces all styles.
+
+```{r change-plain}
+z <- 1:3
+style(z)$comment <- "checked"
+z
+```
+
+Styles follow the elements through subsetting, `c()`, `rep()`, `rev()` and `unique()`, and `[<-` with a styled value copies its styles.
+
+```{r subset}
+style(x[c(3, 1)])$cell$fill
+style(c(x, y))$cell$fill
+```
+
+## Comments and threads
+
+A comment is free form. Give a character vector with one comment per element (`NA` for none), or a list that mixes `NULL`, strings and thread data frames with `author`, `text` and `time` columns.
+
+```{r comments}
+v <- new_style(
+  1:3,
+  comment = list(
+    NULL,
+    "Estimated",
+    data.frame(
+      author = c("Ada", "Grace"),
+      text = c("Is this right?", "Yes, checked."),
+      time = as.POSIXct(c("2026-12-01 09:00", "2026-12-01 10:30"), tz = "UTC")
+    )
+  )
+)
+v
+```
+
+`style(v)$comment` holds each element's thread as a tibble, or `NULL` where there is none.
+
+```{r comment-thread}
+style(v)$comment[[3]]
+```
+
+Add to a thread with `reply()`, giving the positions, the text and optionally the author. It starts a thread where there is none, and turns a single comment into a thread.
+
+```{r reply}
+v <- reply(v, 2, "Who estimated it?", author = "Ada")
+style(v)$comment[[2]]
+```
+
+## Computing with styled vectors
+
+A styled vector behaves like its data. Arithmetic, maths, summaries and model fitting all work.
+
+```{r compute}
+x * 2
+mean(x)
+range(x)
+```
+
+The styles of the result depend on the operands.
+
+* With two styled operands, styles that match are kept and styles that differ are dropped.
+* With a styled and a plain operand, the styled operand's styles are kept.
+* Comparisons and logical operators return plain logical vectors, since they ask a question about the data.
+
+```{r combine}
+red_bold <- new_style(1:2, aes = list(font = list(color = "red", bold = TRUE)))
+red_italic <- new_style(1:2, aes = list(font = list(color = "red", italic = TRUE)))
+
+style(red_bold + red_italic)$aes$font[c("color", "bold", "italic")]
+style(red_bold + 1)$aes$font$bold
+red_bold > 1
+```
+
+## Styled columns in tibbles and dplyr
+
+In a tibble, a styled column is shown with the column type marked by `~`, such as `<dbl~>`. Styles are drawn in the cells in a colour-capable console. Because styles travel with the elements, dplyr verbs keep them with their rows.
+
+```{r tibble, message = FALSE}
+library(dplyr)
+
+df <- tibble(
+  id = 1:4,
+  value = new_style(
+    c(1.5, 2, 3.2, 4),
+    cell = list(fill = c("red", NA, "blue", NA)),
+    comment = c("low", NA, NA, "high")
+  )
+)
+df
+```
+
+```{r dplyr}
+big <- df |> filter(value > 2) |> arrange(desc(value))
+big
+style(big$value)$cell$fill
+bind_rows(df, df[1, ])
+```
+
+Equality, ordering and grouping use the data alone, so styles never split groups or change a sort.
+
+## Extending
+
+### Other styles
+
+The `other` argument holds any styles beyond the standard ones, such as `locked` or `merged`. They are kept through subsetting and combining, and compared like any other style, but are not validated or shown.
+
+```{r other}
+w <- new_style(1:3, other = list(locked = c(TRUE, TRUE, FALSE)))
+style(w)$other$locked
+style(w[2:3])$other$locked
+style(c(w, 4L))$other$locked
+```
+
+### Combining styles
+
+`combine_styles()` is the S7 generic that decides the styles of an operation's result. It dispatches on both operands, and stylish provides methods for two styled operands (keep matching) and for a styled and a plain operand (keep the styled one). Add a method for your own subclass of `stylish` with `S7::method()`.
+
+```{r extend}
+library(S7)
+
+# a subclass that tags the result of arithmetic in `other`
+tagged <- new_class("tagged", parent = stylish)
+
+method(combine_styles, list(tagged, tagged)) <- function(x, y, ...) {
+  s <- x@style
+  s$other$op <- rep("computed", length(unstyle(x)))
+  s
+}
+
+t1 <- tagged(c(1, 2), style = style(new_style(1:2)))
+style(t1 + t1)$other$op
+```

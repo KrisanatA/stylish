@@ -1,0 +1,56 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-"
+)
+```
+
+# stylish
+
+<!-- badges: start -->
+<!-- badges: end -->
+
+stylish attaches cell-level formatting and comments to any vector. A styled vector carries each element's font, alignment, fill, borders and comment threads alongside its values, yet still behaves like the underlying data: you can do arithmetic on it, summarise it, fit models to it, and subset, combine or sort it without losing any element's styles. It is built on S7, and works in tibbles and dplyr pipelines.
+
+## Installation
+
+stylish is in development and not on CRAN. Install the development version with:
+
+``` r
+# install.packages("pak")
+pak::pak("mitchelloharawild/stylish")
+```
+
+## Example
+
+Wrap a vector with `new_style()`, giving styles for the whole vector or one per element.
+
+```{r example}
+library(stylish)
+
+x <- new_style(
+  c(12.1, 13.4, 99),
+  aes = list(font = list(bold = c(FALSE, FALSE, TRUE))),
+  cell = list(fill = c(NA, NA, "yellow")),
+  comment = c(NA, NA, "Sensor fault?")
+)
+x
+```
+
+Styled vectors compute like the data, and styles follow the elements.
+
+```{r compute}
+x * 2
+mean(x)
+x[3]
+style(x)$cell$fill
+```
+
+See `vignette("stylish")` for a full introduction.

@@ -1,0 +1,18 @@
+url: ~
+template:
+  bootstrap: 5
+
+reference:
+  - title: Styled vectors
+    contents:
+      - new_style
+      - style
+      - unstyle
+      - is_stylish
+      - stylish
+  - title: Comments
+    contents:
+      - reply
+  - title: Extending
+    contents:
+      - combine_styles
