@@ -66,9 +66,24 @@ format_cells <- function(x) {
 # The styling pipeline shared by print() and tibble columns. `text` is each
 # value's text (possibly with SGR from pillar), `width` the width to pad it
 # to, and `general` the alignment for "general" or unset alignment.
+#
+# Font styles go on the value's text, then it is padded to the cell, then
+# the cell styles (fill, accounting underline, top/bottom borders) go
+# across the whole padded cell.
 style_cells <- function(text, s, width, general) {
-  text <- pad_align(text, width, s$cell$align$horizontal, general)
-  text <- style_text(text, s)
+  align <- s$cell$align$horizontal
+  explicit <- align %in% c("left", "right", "center")
+  # the padding pillar adds to line up decimal points, kept for "general"
+  # alignment but outside the font styles; set alignments drop it
+  plain <- cli::ansi_strip(text)
+  lead <- nchar(plain) - nchar(sub("^ +", "", plain))
+  trail <- nchar(plain) - nchar(sub(" +$", "", plain))
+  lead[explicit] <- 0L
+  trail[explicit] <- 0L
+  core <- cli::ansi_trimws(text)
+  text <- paste0(strrep(" ", lead), style_font(core, s), strrep(" ", trail))
+  text <- pad_align(text, width, align, general)
+  text <- style_cell(text, s)
   text <- add_borders(text, s$cell$border)
   marked <- has_note(s$note)
   text[marked] <- paste0(text[marked], cli::col_grey("*"))
@@ -80,8 +95,8 @@ style_cells <- function(text, s, width, general) {
 # for borders, one for the note marker.
 cell_extra <- function(s) {
   border <- s$cell$border
-  has_border <- any(!is.na(border$left$style) & border$left$style != "none") ||
-    any(!is.na(border$right$style) & border$right$style != "none")
+  has_border <- any(border_char(border$left$style) != "") ||
+    any(border_char(border$right$style) != "")
   2L * has_border + any(has_note(s$note))
 }
 
@@ -89,43 +104,82 @@ cell_extra <- function(s) {
 # ("general" or unset) as `general`: numbers to the right and text to the
 # left, as in a spreadsheet, or the alignment pillar chose.
 pad_align <- function(text, width, align, general) {
-  explicit <- align %in% c("left", "right", "center")
-  align <- ifelse(explicit, align, general)
+  align <- ifelse(align %in% c("left", "right", "center"), align, general)
   out <- text
   for (a in c("left", "right", "center")) {
     i <- align == a
-    # set alignments re-align the bare value (pillar pads numbers to line
-    # up their decimal points); "general" keeps pillar's alignment
-    if (any(i & explicit)) {
-      text[i & explicit] <- cli::ansi_trimws(text[i & explicit])
-    }
     out[i] <- cli::ansi_align(text[i], width, align = a)
   }
   out
 }
 
-# Apply font and fill styles with ANSI escapes. Black text without a fill is
-# left in the console's colour, as the usual black font would be unreadable
-# on a dark background.
-style_text <- function(text, s) {
-  if (cli::num_ansi_colors() <= 1L || length(text) == 0L) {
+# SGR ------------------------------------------------------------------------
+#
+# Only codes that both cli (which measures and truncates styled text, also
+# for pillar) and fansi (which turns the output into HTML for pkgdown) can
+# carry are used. Underline is 4, and double underline 4 then 21: terminals
+# that know 21 draw a double line, and fansi shows an underline. Bold is
+# always opened after 21, as some terminals read 21 as "bold off". 4:2
+# (curly/double underline), 58 (underline colour) and 73/74 (superscript,
+# subscript) are never used: fansi warns about them.
+
+colors_enabled <- function() {
+  cli::num_ansi_colors() > 1L
+}
+
+# Font styles on the value's text. Black text without a fill is left in the
+# console's colour, as the usual black font would be unreadable on a dark
+# background.
+style_font <- function(text, s) {
+  if (!colors_enabled() || length(text) == 0L) {
     return(text)
   }
   font <- s$font
   fill <- !is.na(s$cell$fill)
   color <- !is.na(font$color) & (toupper(font$color) != "#000000" | fill)
-  underline <- !is.na(font$underline) & font$underline != "none"
+  underline <- font$underline %in% c("single", "double")
   for (i in seq_along(text)) {
     out <- text[[i]]
-    if (color[[i]]) out <- ansi_color(font$color[[i]])(out)
-    if (fill[[i]]) out <- ansi_color(s$cell$fill[[i]], bg = TRUE)(out)
     if (font$bold[[i]] %in% TRUE) out <- cli::style_bold(out)
     if (font$italic[[i]] %in% TRUE) out <- cli::style_italic(out)
-    if (underline[[i]]) out <- cli::style_underline(out)
     if (font$strike[[i]] %in% TRUE) out <- cli::style_strikethrough(out)
+    if (color[[i]]) out <- ansi_color(font$color[[i]])(out)
+    if (underline[[i]]) out <- sgr_underline(out, font$underline[[i]] == "double")
     text[[i]] <- out
   }
   text
+}
+
+# Cell styles across the padded cell: the accounting underlines, which span
+# the cell in a spreadsheet; the bottom border as an underline, where the
+# font has no underline (the font underline takes priority); the top border
+# as an overline; and the fill.
+style_cell <- function(text, s) {
+  if (!colors_enabled() || length(text) == 0L) {
+    return(text)
+  }
+  font_ul <- !is.na(s$font$underline) & s$font$underline != "none"
+  accounting <- s$font$underline %in% c("single_accounting", "double_accounting")
+  bottom <- s$cell$border$bottom$style
+  bottom_ul <- !font_ul & border_char(bottom) != ""
+  top <- border_char(s$cell$border$top$style) != ""
+  fill <- !is.na(s$cell$fill)
+  for (i in seq_along(text)) {
+    out <- text[[i]]
+    if (accounting[[i]]) {
+      out <- sgr_underline(out, s$font$underline[[i]] == "double_accounting")
+    } else if (bottom_ul[[i]]) {
+      out <- sgr_underline(out, bottom[[i]] == "double")
+    }
+    if (top[[i]]) out <- paste0("\033[53m", out, "\033[55m")
+    if (fill[[i]]) out <- ansi_color(s$cell$fill[[i]], bg = TRUE)(out)
+    text[[i]] <- out
+  }
+  text
+}
+
+sgr_underline <- function(text, double = FALSE) {
+  paste0("\033[4m", if (double) "\033[21m", text, "\033[24m")
 }
 
 # A cli style for a "#RRGGBB" colour, ignoring colours it can't use.
@@ -133,16 +187,27 @@ ansi_color <- function(color, bg = FALSE) {
   tryCatch(cli::make_ansi_style(color, bg = bg), error = function(e) identity)
 }
 
-# Left and right borders as box-drawing lines beside the text; elements
-# without them get spaces so the values stay aligned.
+# Left and right borders as box-drawing lines beside the text, in their
+# colour; elements without them get spaces so the values stay aligned.
 add_borders <- function(text, border) {
-  left <- border_char(border$left$style)
-  right <- border_char(border$right$style)
+  left <- border_line(border$left)
+  right <- border_line(border$right)
   if (all(left == "") && all(right == "")) {
     return(text)
   }
   pad <- function(chars) ifelse(chars == "", " ", chars)
   paste0(pad(left), text, pad(right))
+}
+
+border_line <- function(side) {
+  chars <- border_char(side$style)
+  if (colors_enabled()) {
+    colored <- chars != "" & !is.na(side$color)
+    chars[colored] <- vapply(which(colored), function(i) {
+      ansi_color(side$color[[i]])(chars[[i]])
+    }, character(1L))
+  }
+  chars
 }
 
 border_char <- function(style) {

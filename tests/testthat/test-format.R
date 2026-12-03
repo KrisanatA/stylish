@@ -126,3 +126,71 @@ test_that("a font colour replaces pillar's own colours", {
   # pillar would draw the negative and NA in red (SGR 31)
   expect_false(any(grepl("\033[31m", cells, fixed = TRUE)))
 })
+
+test_that("underlines: single and double on the text, accounting across the cell", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style(
+    c(1, 22),
+    font = list(underline = c("single", "double")),
+    cell = list(align = list(horizontal = "left"))
+  )
+  cells <- format_cells(x)
+  expect_equal(cells[[1]], "\033[4m1\033[24m ")
+  expect_equal(cells[[2]], "\033[4m\033[21m22\033[24m")
+
+  a <- new_style(c(1, 22), font = list(underline = "double_accounting"),
+                 cell = list(align = list(horizontal = "left")))
+  expect_equal(format_cells(a)[[1]], "\033[4m\033[21m1 \033[24m")
+})
+
+test_that("double underline is opened before bold", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style(1, font = list(underline = "double", bold = TRUE))
+  cell <- format_cells(x)
+  expect_lt(regexpr("\033[21m", cell, fixed = TRUE), regexpr("\033[1m", cell, fixed = TRUE))
+})
+
+test_that("top and bottom borders are drawn as over- and underlines", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style(c(1, 22), cell = list(
+    align = list(horizontal = "left"),
+    border = list(top = list(style = "thin"), bottom = list(style = c("thin", "double")))
+  ))
+  cells <- format_cells(x)
+  expect_equal(cells[[1]], "\033[53m\033[4m1 \033[24m\033[55m")
+  expect_equal(cells[[2]], "\033[53m\033[4m\033[21m22\033[24m\033[55m")
+})
+
+test_that("the font underline takes priority over a bottom border", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style(c(1, 22), font = list(underline = "single"), cell = list(
+    align = list(horizontal = "left"),
+    border = list(bottom = list(style = "double"))
+  ))
+  cells <- format_cells(x)
+  # only the font underline, on the text and not the padding
+  expect_equal(cells[[1]], "\033[4m1\033[24m ")
+  expect_false(any(grepl("\033[21m", cells, fixed = TRUE)))
+})
+
+test_that("left and right borders are drawn in their colour", {
+  local_reproducible_output(crayon = TRUE, unicode = TRUE)
+  x <- new_style(1, cell = list(border = list(style = "thin", color = "red")))
+  cell <- format_cells(x)
+  expect_equal(cli::ansi_strip(cell), "│1│")
+  expect_equal(lengths(regmatches(cell, gregexpr("\033[31m", cell, fixed = TRUE))), 2L)
+})
+
+test_that("only SGR codes that cli and fansi both handle are emitted", {
+  local_reproducible_output(crayon = TRUE)
+  rlang::local_options(cli.num_colors = 256)
+  x <- new_style(
+    c(1, 2, 3),
+    font = list(underline = c("double", "double_accounting", "single"), color = "blue",
+                bold = TRUE, italic = TRUE, strike = TRUE),
+    cell = list(fill = "yellow", border = list(style = "double", color = "red"))
+  )
+  cells <- c(format_cells(x), as.character(format(pillar::pillar_shaft(x), width = 6)))
+  # fansi, which renders output for pkgdown, warns about these
+  expect_false(any(grepl("\033\\[(4:|58;|7[34]m)", cells)))
+})
