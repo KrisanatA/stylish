@@ -15,3 +15,29 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
+Imports:
+    cli,
+    grDevices,
+    pillar,
+    rlang,
+    S7,
+    stats,
+    tibble,
+    utils,
+    vctrs
+Suggests:
+    dplyr,
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.1
+Collate: 
+    'stylish.R'
+    'combine.R'
+    'comment.R'
+    'format.R'
+    'schema.R'
+    'stylish-package.R'
+    'vctrs.R'
+    'zzz.R'
