@@ -17,3 +17,15 @@ reference:
   - title: Extending
     contents:
       - combine_styles
+
+articles:
+  - title: Using stylish
+    navbar: ~
+    contents:
+      - articles/styles
+      - articles/notes
+      - articles/dplyr
+  - title: Developers
+    navbar: Developers
+    contents:
+      - articles/extending

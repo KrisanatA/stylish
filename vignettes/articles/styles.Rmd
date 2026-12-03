@@ -1,0 +1,117 @@
+---
+title: "Setting and changing styles"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(stylish)
+```
+
+This article covers what styles there are, and how to read and change them. See [Getting started](stylish.html) for an introduction.
+
+```{r data}
+x <- new_style(
+  c(12.1, 13.4, 99),
+  font = list(family = "Calibri", bold = c(FALSE, FALSE, TRUE)),
+  cell = list(fill = c(NA, NA, "yellow")),
+  note = c(NA, NA, "Sensor fault?")
+)
+```
+
+## The style hierarchy
+
+Styles are grouped by what they describe: the `font` of the value, and the `cell` around it, whose `align` and `border` are groups of their own (`x$font$bold`, `x$cell$align$horizontal`). `style()` returns every style as a nested list, with one value per element at each level.
+
+| Group | Style | Values |
+|:--|:--|:--|
+| `font` | `family` | Font name, e.g. `"Calibri"` |
+| | `size` | Size in points |
+| | `bold`, `italic`, `strike` | `TRUE` or `FALSE` |
+| | `underline` | `"none"`, `"single"`, `"double"`, `"single_accounting"`, `"double_accounting"` (`TRUE` means `"single"`) |
+| | `vert_align` | `"baseline"`, `"superscript"`, `"subscript"` |
+| | `color` | Colour |
+| `cell` | `fill` | Colour |
+| `cell$align` | `horizontal` | `"general"`, `"left"`, `"center"`, `"right"`, `"fill"`, `"justify"`, `"center_continuous"`, `"distributed"` |
+| | `vertical` | `"top"`, `"center"`, `"bottom"`, `"justify"`, `"distributed"` |
+| `cell$border` | `left`, `right`, `top`, `bottom` | Each with a `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`, `"dotted"`, `"double"`, `"hair"`, ...) and a `color` |
+| `note` | | A string per element, or note threads (see [notes and threads](notes.html)) |
+| `other` | | Any extra styles, not validated |
+
+Colours are `"#RRGGBB"` strings or R colour names, and are stored as `"#RRGGBB"`. Anything else is rejected with an error that names the offending style.
+
+```{r access}
+style(x)$font$bold
+style(x)$cell$fill
+```
+
+Borders can be given once for all four sides, with per-side overrides.
+
+```{r border}
+b <- new_style(
+  c(5, 3, 8),
+  cell = list(border = list(style = "thin", bottom = list(style = "double")))
+)
+style(b)$cell$border$left$style
+style(b)$cell$border$bottom$style
+```
+
+## Changing styles
+
+Modify a style in place with `style(x)$... <- value`. The new value is validated and recycled like in `new_style()`.
+
+```{r change}
+y <- new_style(1:3)
+style(y)$cell$fill <- c("red", NA, NA)
+style(y)$font$bold <- TRUE
+style(y)$cell$fill
+style(y)$font$bold
+```
+
+`x$font`, `x$cell`, `x$note` and `x$other` are shortcuts for `style(x)$font` and so on, both to read and to change styles. They recycle and validate in the same way. The S7 properties `x@font`, `x@cell`, `x@note` and `x@other` hold the same values, but assigning through `@` doesn't recycle, so prefer `$` for changes.
+
+```{r change-dollar}
+y$font$italic <- TRUE
+y$font$italic
+y@cell$fill
+```
+
+Assigning to a plain vector turns it into a styled one, and assigning the whole list replaces all styles.
+
+```{r change-plain}
+z <- 1:3
+style(z)$note <- "checked"
+z
+```
+
+To set several styles at once and keep the others, use `add_style()`. It takes the same arguments as `new_style()`, but changes only the properties it is given, where `new_style()` replaces every style.
+
+```{r add-style}
+y2 <- add_style(y, cell = list(fill = "yellow", border = list(style = "thin")))
+y2$cell$fill
+y2$font$bold
+```
+
+Styles follow the elements through subsetting, `c()`, `rep()`, `rev()` and `unique()`, and `[<-` with a styled value copies its styles.
+
+```{r subset}
+style(x[c(3, 1)])$cell$fill
+style(c(x, y))$cell$fill
+```
+
+## Other styles
+
+The `other` argument holds any styles beyond the standard ones, such as `locked` or `merged`. They are kept through subsetting and combining, and compared like any other style, but are not validated or shown.
+
+```{r other}
+w <- new_style(1:3, other = list(locked = c(TRUE, TRUE, FALSE)))
+style(w)$other$locked
+style(w[2:3])$other$locked
+style(c(w, 4L))$other$locked
+```
+

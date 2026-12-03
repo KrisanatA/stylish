@@ -1,0 +1,91 @@
+---
+title: "Computing and working with data frames"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(stylish)
+```
+
+Styled vectors compute like their data, and work as columns of tibbles and data frames. This article shows how styles behave in computations and dplyr verbs.
+
+```{r data}
+x <- new_style(
+  c(12.1, 13.4, 99),
+  font = list(family = "Calibri", bold = c(FALSE, FALSE, TRUE)),
+  cell = list(fill = c(NA, NA, "yellow")),
+  note = c(NA, NA, "Sensor fault?")
+)
+```
+
+## Computing with styled vectors
+
+A styled vector behaves like its data. Arithmetic, maths, summaries and model fitting all work.
+
+```{r compute}
+x * 2
+mean(x)
+range(x)
+```
+
+The styles of the result depend on the operands.
+
+* With two styled operands, styles that match are kept and styles that differ are dropped.
+* With a styled and a plain operand, the styled operand's styles are kept.
+* Comparisons and logical operators return plain logical vectors, since they ask a question about the data.
+
+```{r combine}
+red_bold <- new_style(1:2, font = list(color = "red", bold = TRUE))
+red_italic <- new_style(1:2, font = list(color = "red", italic = TRUE))
+
+style(red_bold + red_italic)$font[c("color", "bold", "italic")]
+style(red_bold + 1)$font$bold
+red_bold > 1
+```
+
+## Styled columns in tibbles and dplyr
+
+In a tibble, a styled column is shown with the column type marked by `~`, such as `<dbl~>`. Styles are drawn in the cells in a colour-capable console. Because styles travel with the elements, dplyr verbs keep them with their rows.
+
+```{r tibble, message = FALSE}
+library(dplyr)
+
+df <- tibble(
+  id = 1:4,
+  value = new_style(
+    c(1.5, 2, 3.2, 4),
+    cell = list(fill = c("red", NA, "blue", NA)),
+    note = c("low", NA, NA, "high")
+  )
+)
+df
+```
+
+```{r dplyr}
+big <- df |> filter(value > 2) |> arrange(desc(value))
+big
+style(big$value)$cell$fill
+bind_rows(df, df[1, ])
+```
+
+Equality, ordering and grouping use the data alone, so styles never split groups or change a sort: `arrange()` orders numbers, text, factors and dates as it would without styles.
+
+To style the rows that meet a condition, combine `add_style()` with `if_else()` or `case_when()`. Base `ifelse()` drops styles, because its result is built from the plain logical condition.
+
+```{r highlight}
+df <- df |> mutate(value = if_else(value > 2, add_style(value, font = list(bold = TRUE)), value))
+df$value$font$bold
+```
+
+Styles can be used in conditions too. Unset styles are `NA`, which `filter()` drops, so use `%in%` to keep them.
+
+```{r filter-style}
+df |> filter(value$font$bold)
+df |> filter(!value$font$bold %in% TRUE)
+```

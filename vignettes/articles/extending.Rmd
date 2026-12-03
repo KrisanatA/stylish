@@ -1,0 +1,36 @@
+---
+title: "Extending stylish"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(stylish)
+```
+
+stylish is built on S7. How styles combine in operations is decided by an S7 generic, so subclasses of `stylish` can change it.
+
+## Combining styles
+
+`combine_styles()` is the S7 generic that decides the styles of an operation's result. It dispatches on both operands, and stylish provides methods for two styled operands (keep matching) and for a styled and a plain operand (keep the styled one). Add a method for your own subclass of `stylish` with `S7::method()`.
+
+```{r extend}
+library(S7)
+
+# a subclass that tags the result of arithmetic in `other`
+tagged <- new_class("tagged", parent = stylish)
+
+method(combine_styles, list(tagged, tagged)) <- function(x, y, ...) {
+  s <- style(x)
+  s$other$op <- rep("computed", length(unstyle(x)))
+  s
+}
+
+t1 <- tagged(c(1, 2), font = list(bold = TRUE))
+style(t1 + t1)$other$op
+```

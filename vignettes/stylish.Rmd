@@ -50,214 +50,32 @@ is_stylish(x)
 unstyle(x)
 ```
 
-## The style hierarchy
-
-Styles are grouped by what they describe: the `font` of the value, and the `cell` around it, whose `align` and `border` are groups of their own (`x$font$bold`, `x$cell$align$horizontal`). `style()` returns every style as a nested list, with one value per element at each level.
-
-| Group | Style | Values |
-|:--|:--|:--|
-| `font` | `family` | Font name, e.g. `"Calibri"` |
-| | `size` | Size in points |
-| | `bold`, `italic`, `strike` | `TRUE` or `FALSE` |
-| | `underline` | `"none"`, `"single"`, `"double"`, `"single_accounting"`, `"double_accounting"` (`TRUE` means `"single"`) |
-| | `vert_align` | `"baseline"`, `"superscript"`, `"subscript"` |
-| | `color` | Colour |
-| `cell` | `fill` | Colour |
-| `cell$align` | `horizontal` | `"general"`, `"left"`, `"center"`, `"right"`, `"fill"`, `"justify"`, `"center_continuous"`, `"distributed"` |
-| | `vertical` | `"top"`, `"center"`, `"bottom"`, `"justify"`, `"distributed"` |
-| `cell$border` | `left`, `right`, `top`, `bottom` | Each with a `style` (`"none"`, `"thin"`, `"medium"`, `"thick"`, `"dashed"`, `"dotted"`, `"double"`, `"hair"`, ...) and a `color` |
-| `note` | | A string per element, or note threads (see below) |
-| `other` | | Any extra styles, not validated |
-
-Colours are `"#RRGGBB"` strings or R colour names, and are stored as `"#RRGGBB"`. Anything else is rejected with an error that names the offending style.
-
-```{r access}
-style(x)$font$bold
-style(x)$cell$fill
-```
-
-Borders can be given once for all four sides, with per-side overrides.
-
-```{r border}
-b <- new_style(
-  c(5, 3, 8),
-  cell = list(border = list(style = "thin", bottom = list(style = "double")))
-)
-style(b)$cell$border$left$style
-style(b)$cell$border$bottom$style
-```
-
 ## Changing styles
 
-Modify a style in place with `style(x)$... <- value`. The new value is validated and recycled like in `new_style()`.
+`style()` returns every style, and `$` reads and changes them. `add_style()` sets some styles and keeps the rest.
 
 ```{r change}
-y <- new_style(1:3)
-style(y)$cell$fill <- c("red", NA, NA)
-style(y)$font$bold <- TRUE
-style(y)$cell$fill
-style(y)$font$bold
+x$font$bold
+x$cell$fill <- "lightblue"
+add_style(x, font = list(italic = TRUE))
 ```
 
-`x$font`, `x$cell`, `x$note` and `x$other` are shortcuts for `style(x)$font` and so on, both to read and to change styles. They recycle and validate in the same way. The S7 properties `x@font`, `x@cell`, `x@note` and `x@other` hold the same values, but assigning through `@` doesn't recycle, so prefer `$` for changes.
+## Styled columns
 
-```{r change-dollar}
-y$font$italic <- TRUE
-y$font$italic
-y@cell$fill
-```
+A styled vector computes like its data, and keeps each value's style through dplyr verbs.
 
-Assigning to a plain vector turns it into a styled one, and assigning the whole list replaces all styles.
-
-```{r change-plain}
-z <- 1:3
-style(z)$note <- "checked"
-z
-```
-
-To set several styles at once and keep the others, use `add_style()`. It takes the same arguments as `new_style()`, but changes only the properties it is given, where `new_style()` replaces every style.
-
-```{r add-style}
-y2 <- add_style(y, cell = list(fill = "yellow", border = list(style = "thin")))
-y2$cell$fill
-y2$font$bold
-```
-
-Styles follow the elements through subsetting, `c()`, `rep()`, `rev()` and `unique()`, and `[<-` with a styled value copies its styles.
-
-```{r subset}
-style(x[c(3, 1)])$cell$fill
-style(c(x, y))$cell$fill
-```
-
-## Notes and threads
-
-A note is free form. Give a character vector with one note per element (`NA` for none), or a list that mixes `NULL`, strings and thread data frames with `author`, `text` and `time` columns.
-
-```{r notes}
-v <- new_style(
-  1:3,
-  note = list(
-    NULL,
-    "Estimated",
-    data.frame(
-      author = c("Ada", "Grace"),
-      text = c("Is this right?", "Yes, checked."),
-      time = as.POSIXct(c("2026-12-01 09:00", "2026-12-01 10:30"), tz = "UTC")
-    )
-  )
-)
-v
-```
-
-`style(v)$note` holds each element's thread as a tibble, or `NULL` where there is none.
-
-```{r note-thread}
-style(v)$note[[3]]
-```
-
-Add to a thread with `reply()`, giving the positions, the text and optionally the author. It starts a thread where there is none, and turns a single note into a thread.
-
-```{r reply}
-v <- reply(v, 2, "Who estimated it?", author = "Ada")
-style(v)$note[[2]]
-```
-
-## Computing with styled vectors
-
-A styled vector behaves like its data. Arithmetic, maths, summaries and model fitting all work.
-
-```{r compute}
-x * 2
-mean(x)
-range(x)
-```
-
-The styles of the result depend on the operands.
-
-* With two styled operands, styles that match are kept and styles that differ are dropped.
-* With a styled and a plain operand, the styled operand's styles are kept.
-* Comparisons and logical operators return plain logical vectors, since they ask a question about the data.
-
-```{r combine}
-red_bold <- new_style(1:2, font = list(color = "red", bold = TRUE))
-red_italic <- new_style(1:2, font = list(color = "red", italic = TRUE))
-
-style(red_bold + red_italic)$font[c("color", "bold", "italic")]
-style(red_bold + 1)$font$bold
-red_bold > 1
-```
-
-## Styled columns in tibbles and dplyr
-
-In a tibble, a styled column is shown with the column type marked by `~`, such as `<dbl~>`. Styles are drawn in the cells in a colour-capable console. Because styles travel with the elements, dplyr verbs keep them with their rows.
-
-```{r tibble, message = FALSE}
+```{r dplyr, message = FALSE}
 library(dplyr)
 
-df <- tibble(
-  id = 1:4,
-  value = new_style(
-    c(1.5, 2, 3.2, 4),
-    cell = list(fill = c("red", NA, "blue", NA)),
-    note = c("low", NA, NA, "high")
-  )
-)
-df
+df <- tibble(id = 1:3, value = x)
+df |> arrange(desc(value))
+mean(df$value)
 ```
 
-```{r dplyr}
-big <- df |> filter(value > 2) |> arrange(desc(value))
-big
-style(big$value)$cell$fill
-bind_rows(df, df[1, ])
-```
+## Learn more
 
-Equality, ordering and grouping use the data alone, so styles never split groups or change a sort: `arrange()` orders numbers, text, factors and dates as it would without styles.
+* [Setting and changing styles](styles.html): the style hierarchy, setting and changing styles, and other styles.
+* [Notes and threads](notes.html): notes, threads and replies.
+* [Computing and working with data frames](dplyr.html): computing with styled vectors, and conditional styling in tibbles.
+* [Extending stylish](extending.html): custom rules for combining styles, with S7 subclasses.
 
-To style the rows that meet a condition, combine `add_style()` with `if_else()` or `case_when()`. Base `ifelse()` drops styles, because its result is built from the plain logical condition.
-
-```{r highlight}
-df <- df |> mutate(value = if_else(value > 2, add_style(value, font = list(bold = TRUE)), value))
-df$value$font$bold
-```
-
-Styles can be used in conditions too. Unset styles are `NA`, which `filter()` drops, so use `%in%` to keep them.
-
-```{r filter-style}
-df |> filter(value$font$bold)
-df |> filter(!value$font$bold %in% TRUE)
-```
-
-## Extending
-
-### Other styles
-
-The `other` argument holds any styles beyond the standard ones, such as `locked` or `merged`. They are kept through subsetting and combining, and compared like any other style, but are not validated or shown.
-
-```{r other}
-w <- new_style(1:3, other = list(locked = c(TRUE, TRUE, FALSE)))
-style(w)$other$locked
-style(w[2:3])$other$locked
-style(c(w, 4L))$other$locked
-```
-
-### Combining styles
-
-`combine_styles()` is the S7 generic that decides the styles of an operation's result. It dispatches on both operands, and stylish provides methods for two styled operands (keep matching) and for a styled and a plain operand (keep the styled one). Add a method for your own subclass of `stylish` with `S7::method()`.
-
-```{r extend}
-library(S7)
-
-# a subclass that tags the result of arithmetic in `other`
-tagged <- new_class("tagged", parent = stylish)
-
-method(combine_styles, list(tagged, tagged)) <- function(x, y, ...) {
-  s <- style(x)
-  s$other$op <- rep("computed", length(unstyle(x)))
-  s
-}
-
-t1 <- tagged(c(1, 2), font = list(bold = TRUE))
-style(t1 + t1)$other$op
-```
