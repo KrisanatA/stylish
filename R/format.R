@@ -53,7 +53,8 @@ print.stylish <- function(x, ...) {
 # Each element's text with its styles applied, padded to a common width
 # following its horizontal alignment, with borders and a comment marker.
 format_cells <- function(x, mark_comments = TRUE) {
-  text <- format(unstyle(x))
+  # unpadded, so pad_align() can align each value
+  text <- format(unstyle(x), trim = TRUE, justify = "none")
   text[is.na(text)] <- "NA"
   s <- x@style
   width <- max(nchar(text, type = "width"), 0L)

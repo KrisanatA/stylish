@@ -1,5 +1,6 @@
 .onLoad <- function(libname, pkgname) {
   S7::methods_register()
+  register_vctrs_methods()
 }
 
 # enable usage of <S7_object>@name in package code

@@ -75,3 +75,26 @@ df_to_style <- function(df) {
   }
   df
 }
+
+# Stylish and plain vectors combine to stylish: the plain values get unset
+# styles. Registered in .onLoad() for the common data types, both ways round.
+ptype2_stylish_plain <- function(x, y, ...) {
+  data <- vctrs::vec_ptype2(unstyle(x), unstyle(y), ...)
+  new_stylish(data, slice_style(style(if (is_stylish(x)) x else y), 0L))
+}
+
+cast_plain_to_stylish <- function(x, to, ...) {
+  data <- vctrs::vec_cast(x, unstyle(to), ...)
+  n <- vctrs::vec_size(data)
+  new_stylish(data, map_leaves(to@style, function(proto) vctrs::vec_init(proto, n)))
+}
+
+stylish_plain_types <- c("logical", "integer", "double", "character", "factor", "Date", "POSIXct")
+
+register_vctrs_methods <- function() {
+  for (type in stylish_plain_types) {
+    registerS3method("vec_ptype2", paste0("stylish.", type), ptype2_stylish_plain, envir = asNamespace("vctrs"))
+    registerS3method("vec_ptype2", paste0(type, ".stylish"), ptype2_stylish_plain, envir = asNamespace("vctrs"))
+    registerS3method("vec_cast", paste0("stylish.", type), cast_plain_to_stylish, envir = asNamespace("vctrs"))
+  }
+}

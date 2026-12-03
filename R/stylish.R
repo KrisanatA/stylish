@@ -189,12 +189,22 @@ is_stylish <- function(x) {
 `[<-.stylish` <- function(x, i, value) {
   data <- unstyle(x)
   style <- x@style
-  idx <- if (missing(i)) seq_along(data) else vctrs::vec_as_location(i, length(data), names = names(data))
+  idx <- if (missing(i)) {
+    seq_along(data)
+  } else if (is.numeric(i) && all(i > 0, na.rm = TRUE)) {
+    # positions past the end grow the vector, as for base vectors
+    as.integer(i)
+  } else {
+    vctrs::vec_as_location(i, length(data), names = names(data))
+  }
+  # growing the data grows the styles with unset values
+  n <- max(length(data), idx, 0L)
+  style <- grow_style(style, n)
   if (is_stylish(value)) {
     new <- vctrs::vec_recycle(value, length(idx))
     style <- map2_leaves(style, slice_style(new@style, seq_along(idx)), function(old, new) {
       if (is.null(old)) {
-        old <- vctrs::vec_init(new, length(data))
+        old <- vctrs::vec_init(new, n)
       }
       if (!is.null(new)) {
         vctrs::vec_slice(old, idx) <- new
@@ -204,15 +214,17 @@ is_stylish <- function(x) {
     value <- unstyle(value)
   }
   data[idx] <- value
-  # growing the data grows the styles with unset values
-  n <- vctrs::vec_size(data)
-  style <- map_leaves(style, function(leaf) {
-    if (vctrs::vec_size(leaf) < n) {
-      leaf <- vctrs::vec_c(leaf, vctrs::vec_init(leaf, n - vctrs::vec_size(leaf)))
+  new_stylish(data, style)
+}
+
+grow_style <- function(style, n) {
+  map_leaves(style, function(leaf) {
+    size <- vctrs::vec_size(leaf)
+    if (size < n) {
+      leaf <- vctrs::vec_c(leaf, vctrs::vec_init(leaf, n - size))
     }
     leaf
   })
-  new_stylish(data, style)
 }
 
 #' @export
