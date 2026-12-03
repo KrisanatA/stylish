@@ -106,7 +106,7 @@ style(c(x, y))$cell$fill
 
 ## How styles are printed
 
-In a colour-capable console, and on this website, values are printed with their styles. A console line can't show every style, so some are drawn as the nearest thing and some aren't drawn at all.
+In a colour-capable console, and on this website, values are printed with the styles that draw attention to them: colour, fill, emphasis and notes. Borders are aesthetic, so they are kept but not drawn. Some other styles can't be shown on a console line.
 
 | Style | Printed as |
 |:--|:--|
@@ -114,26 +114,23 @@ In a colour-capable console, and on this website, values are printed with their 
 | `font$underline` | `"single"` and `"double"` underline the value. `"single_accounting"` and `"double_accounting"` underline the whole cell. |
 | `cell$fill` | The background of the whole cell. |
 | `cell$align$horizontal` | Padding. `"fill"` repeats the value across the cell, `"center_continuous"` and `"distributed"` are centred, and `"justify"` is left-aligned. `"general"` aligns numbers, dates and times to the right and text to the left. |
-| `cell$border$left`, `$right` | Box-drawing lines in the border's colour: `│` thin, `┃` medium or thick, `┆` `┊` `┇` dashed or dotted, `║` double. Neighbouring borders touch. |
-| `cell$border$bottom` | An underline across the cell, double for `"double"`, unless the font is underlined: the font underline takes priority. |
-| `cell$border$top` | An overline across the cell, in terminals that support it. |
-| `note` | A `*` inside the cell's right border, and the notes listed below the values. |
-| `font$family`, `size`, `vert_align`; `cell$align$vertical`; the colour and weight of top and bottom borders | Not drawn. They are kept, so other outputs (such as a spreadsheet) can use them. |
+| `note` | A `*` after the value, and the notes listed below the values. |
+| `cell$border` | Not drawn. Borders are layout rather than meaning, and a bottom border drawn as an underline would look like an underlined font. |
+| `font$family`, `size`, `vert_align`; `cell$align$vertical` | Not drawn, as a console line can't show them. |
+
+Styles that aren't drawn are still kept with the values, so other outputs (such as a spreadsheet) can use them.
 
 ```{r print-styles}
 p <- new_style(
   c(1250.5, -80, 99.95),
   font = list(underline = c("double_accounting", NA, "single"), color = c(NA, "red", NA)),
-  cell = list(
-    fill = c(NA, NA, "yellow"),
-    border = list(style = "thin", bottom = list(style = c(NA, NA, "double")))
-  ),
+  cell = list(fill = c(NA, NA, "yellow")),
   note = c(NA, "Refund", NA)
 )
 p
 ```
 
-Double underlines and overlines depend on the terminal: where they aren't supported, a double underline shows as a single one and an overline isn't shown. On this website both show as a single underline and no overline. In a tibble, values are formatted as pillar formats the data (for example, numbers line up on their decimal point), and the styles are applied on top.
+A double underline needs a terminal that supports it, and otherwise shows as a single one, as it does on this website. In a tibble, values are formatted as pillar formats the data (for example, numbers line up on their decimal point), and the styles are applied on top.
 
 ```{r print-tibble}
 tibble::tibble(id = 1:3, amount = p)
