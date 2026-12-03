@@ -39,13 +39,6 @@ test_that("print() applies ANSI styles when colour is available", {
   expect_true(grepl("\033[", out, fixed = TRUE))
 })
 
-test_that("borders are drawn as box characters", {
-  local_reproducible_output(crayon = FALSE, unicode = TRUE)
-  x <- new_style(1:2, cell = list(border = list(left = list(style = "thin"))))
-  out <- capture.output(print(x))
-  expect_true(any(grepl("│", out, fixed = TRUE)))
-})
-
 test_that("alignment pads values", {
   local_reproducible_output(crayon = FALSE)
   x <- new_style(c("a", "bbb"), cell = list(align = list(horizontal = c("right", "center"))))
@@ -150,37 +143,6 @@ test_that("double underline is opened before bold", {
   expect_lt(regexpr("\033[21m", cell, fixed = TRUE), regexpr("\033[1m", cell, fixed = TRUE))
 })
 
-test_that("top and bottom borders are drawn as over- and underlines", {
-  local_reproducible_output(crayon = TRUE)
-  x <- new_style(c(1, 22), cell = list(
-    align = list(horizontal = "left"),
-    border = list(top = list(style = "thin"), bottom = list(style = c("thin", "double")))
-  ))
-  cells <- format_cells(x)
-  expect_equal(cells[[1]], "\033[53m\033[4m1 \033[24m\033[55m")
-  expect_equal(cells[[2]], "\033[53m\033[4m\033[21m22\033[24m\033[55m")
-})
-
-test_that("the font underline takes priority over a bottom border", {
-  local_reproducible_output(crayon = TRUE)
-  x <- new_style(c(1, 22), font = list(underline = "single"), cell = list(
-    align = list(horizontal = "left"),
-    border = list(bottom = list(style = "double"))
-  ))
-  cells <- format_cells(x)
-  # only the font underline, on the text and not the padding
-  expect_equal(cells[[1]], "\033[4m1\033[24m ")
-  expect_false(any(grepl("\033[21m", cells, fixed = TRUE)))
-})
-
-test_that("left and right borders are drawn in their colour", {
-  local_reproducible_output(crayon = TRUE, unicode = TRUE)
-  x <- new_style(1, cell = list(border = list(style = "thin", color = "red")))
-  cell <- format_cells(x)
-  expect_equal(cli::ansi_strip(cell), "│1│")
-  expect_equal(lengths(regmatches(cell, gregexpr("\033[31m", cell, fixed = TRUE))), 2L)
-})
-
 test_that("only SGR codes that cli and fansi both handle are emitted", {
   local_reproducible_output(crayon = TRUE)
   rlang::local_options(cli.num_colors = 256)
@@ -217,23 +179,6 @@ test_that("fill alignment repeats the styled value", {
   expect_match(cell, "\033[1m", fixed = TRUE)
 })
 
-test_that("neighbouring left and right borders touch when printed", {
-  local_reproducible_output(crayon = FALSE, unicode = TRUE)
-  x <- new_style(c(12.1, 13.4, 99), cell = list(border = list(style = "thin")))
-  out <- capture.output(print(x))
-  expect_equal(out[[2]], "[1] │12.1││13.4││99.0│")
-
-  # without borders, cells are separated by a space as before
-  y <- new_style(c(12.1, 13.4, 99))
-  expect_equal(capture.output(print(y))[[2]], "[1] 12.1 13.4 99.0")
-})
-
-test_that("the note marker sits inside the right border", {
-  local_reproducible_output(crayon = FALSE, unicode = TRUE)
-  x <- new_style(c(1, 2), cell = list(border = list(style = "thin")), note = c(NA, "check"))
-  expect_equal(format_cells(x), c("│1 │", "│2*│"))
-})
-
 test_that("an underline replaces pillar's own underlined digit groups", {
   local_reproducible_output(crayon = TRUE)
   rlang::local_options(cli.num_colors = 256)
@@ -242,4 +187,21 @@ test_that("an underline replaces pillar's own underlined digit groups", {
   # one underline, opened once and closed once, across the cell
   expect_equal(lengths(regmatches(cell, gregexpr("\033[4m", cell, fixed = TRUE))), 1L)
   expect_equal(lengths(regmatches(cell, gregexpr("\033[24m", cell, fixed = TRUE))), 1L)
+})
+
+test_that("borders are kept but not printed", {
+  local_reproducible_output(crayon = TRUE, unicode = TRUE)
+  rlang::local_options(cli.num_colors = 256)
+  x <- new_style(
+    c(12.1, 13.4),
+    cell = list(border = list(style = "double", color = "red")),
+    note = c(NA, "check")
+  )
+  expect_equal(x$cell$border$bottom$style, c("double", "double"))
+  plain <- new_style(c(12.1, 13.4), note = c(NA, "check"))
+  # the same output as without borders: no box lines, no under/overlines
+  expect_identical(capture.output(print(x)), capture.output(print(plain)))
+  tb <- function(v) capture.output(print(tibble::tibble(v = v)))
+  expect_identical(tb(x), tb(plain))
+  expect_false(any(grepl("\033[53m", format_cells(x), fixed = TRUE)))
 })
