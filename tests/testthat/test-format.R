@@ -83,3 +83,46 @@ test_that("snapshot: error messages", {
     reply(1:2, 1, "x")
   })
 })
+
+test_that("tibble columns format the data with its own pillar shaft", {
+  local_reproducible_output(crayon = FALSE)
+  x <- new_style(c(1.5, -22.25, 1000))
+  cells <- format(pillar::pillar_shaft(x), width = 6)
+  # decimal points line up and digits are significant, as for a plain
+  # double column, padded to a common width
+  expect_equal(as.character(cells), c("   1.5", " -22.2", "1000  "))
+})
+
+test_that("truncated tibble cells keep their styles", {
+  local_reproducible_output(crayon = TRUE)
+  long <- new_style(strrep("b", 30), font = list(bold = TRUE))
+  cell <- as.character(format(pillar::pillar_shaft(long), width = 10))
+  expect_equal(cli::ansi_nchar(cell), 10)
+  expect_match(cell, "\033[1m", fixed = TRUE)
+  expect_match(cli::ansi_strip(cell), "^b{9}")
+})
+
+test_that("tibble cells are padded to a common width and styled across it", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style(c(1.5, 1000), cell = list(fill = "yellow"))
+  cells <- as.character(format(pillar::pillar_shaft(x), width = 6))
+  expect_equal(cli::ansi_nchar(cells), c(6, 6))
+  # the fill covers the padding as well as the value
+  expect_equal(cli::ansi_strip(cells), c("   1.5", "1000  "))
+  expect_true(all(grepl("^\033\\[(4[0-7]|48;)", cells)))
+})
+
+test_that("set alignments re-align pillar's padded values", {
+  local_reproducible_output(crayon = FALSE)
+  x <- new_style(c(1.5, 22), cell = list(align = list(horizontal = c("left", "right"))))
+  cells <- as.character(format(pillar::pillar_shaft(x), width = 4))
+  expect_equal(cells, c("1.5 ", "  22"))
+})
+
+test_that("a font colour replaces pillar's own colours", {
+  local_reproducible_output(crayon = TRUE)
+  x <- new_style(c(-1.5, NA), font = list(color = "blue"))
+  cells <- as.character(format(pillar::pillar_shaft(x), width = 4))
+  # pillar would draw the negative and NA in red (SGR 31)
+  expect_false(any(grepl("\033[31m", cells, fixed = TRUE)))
+})

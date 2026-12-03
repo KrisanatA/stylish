@@ -51,34 +51,54 @@ print.stylish <- function(x, ...) {
 }
 
 # Each element's text with its styles applied, padded to a common width
-# following its horizontal alignment, with borders and a note marker.
-format_cells <- function(x, mark_notes = TRUE) {
-  # unpadded, so pad_align() can align each value
-  text <- format(unstyle(x), trim = TRUE, justify = "none")
+# following its horizontal alignment, with borders and a note marker. The
+# values are formatted like the data prints with base R; tibble columns use
+# the data's own pillar shaft instead (see format.pillar_shaft_stylish()).
+format_cells <- function(x) {
+  data <- unstyle(x)
+  # unpadded, so each value can be aligned on its own
+  text <- format(data, trim = TRUE, justify = "none")
   text[is.na(text)] <- "NA"
-  s <- style(x)
-  width <- max(nchar(text, type = "width"), 0L)
-  align <- s$cell$align$horizontal
-  text <- pad_align(text, width, align, unstyle(x))
+  general <- if (is.numeric(data) || inherits(data, c("Date", "POSIXt"))) "right" else "left"
+  style_cells(text, style(x), max(cli::ansi_nchar(text), 0L), general)
+}
+
+# The styling pipeline shared by print() and tibble columns. `text` is each
+# value's text (possibly with SGR from pillar), `width` the width to pad it
+# to, and `general` the alignment for "general" or unset alignment.
+style_cells <- function(text, s, width, general) {
+  text <- pad_align(text, width, s$cell$align$horizontal, general)
   text <- style_text(text, s)
   text <- add_borders(text, s$cell$border)
-  if (mark_notes) {
-    marked <- has_note(s$note)
-    text[marked] <- paste0(text[marked], cli::col_grey("*"))
-    text[!marked & any(marked)] <- paste0(text[!marked & any(marked)], " ")
-  }
+  marked <- has_note(s$note)
+  text[marked] <- paste0(text[marked], cli::col_grey("*"))
+  text[!marked & any(marked)] <- paste0(text[!marked & any(marked)], " ")
   text
 }
 
+# The columns style_cells() adds around the padded value: one on each side
+# for borders, one for the note marker.
+cell_extra <- function(s) {
+  border <- s$cell$border
+  has_border <- any(!is.na(border$left$style) & border$left$style != "none") ||
+    any(!is.na(border$right$style) & border$right$style != "none")
+  2L * has_border + any(has_note(s$note))
+}
+
 # Pad text to `width`: "left", "right" and "center" as given; otherwise
-# ("general" or unset) numbers to the right and text to the left, as in a
-# spreadsheet.
-pad_align <- function(text, width, align, data) {
-  general <- if (is.numeric(data) || inherits(data, c("Date", "POSIXt"))) "right" else "left"
-  align <- ifelse(align %in% c("left", "right", "center"), align, general)
+# ("general" or unset) as `general`: numbers to the right and text to the
+# left, as in a spreadsheet, or the alignment pillar chose.
+pad_align <- function(text, width, align, general) {
+  explicit <- align %in% c("left", "right", "center")
+  align <- ifelse(explicit, align, general)
   out <- text
   for (a in c("left", "right", "center")) {
     i <- align == a
+    # set alignments re-align the bare value (pillar pads numbers to line
+    # up their decimal points); "general" keeps pillar's alignment
+    if (any(i & explicit)) {
+      text[i & explicit] <- cli::ansi_trimws(text[i & explicit])
+    }
     out[i] <- cli::ansi_align(text[i], width, align = a)
   }
   out
@@ -140,9 +160,35 @@ border_char <- function(style) {
 
 # tibble ---------------------------------------------------------------------
 
+# A tibble column formats the data with the data's own pillar shaft
+# (decimal alignment, significant digits, truncation), then styles each cell
+# to the full column width so fills and borders line up.
 #' @exportS3Method pillar::pillar_shaft
 pillar_shaft.stylish <- function(x, ...) {
-  pillar::new_pillar_shaft_simple(format_cells(x), align = "left")
+  inner <- pillar::pillar_shaft(unstyle(x), ...)
+  s <- style(x)
+  extra <- cell_extra(s)
+  width <- attr(inner, "width")
+  min_width <- attr(inner, "min_width") %||% width
+  pillar::new_pillar_shaft(
+    list(inner = inner, style = s),
+    width = width + extra,
+    min_width = min_width + extra,
+    class = "pillar_shaft_stylish"
+  )
+}
+
+#' @export
+format.pillar_shaft_stylish <- function(x, width, ...) {
+  s <- x$style
+  value_width <- width - cell_extra(s)
+  inner <- format(x$inner, width = value_width)
+  general <- attr(inner, "align") %||% "left"
+  text <- as.character(unclass(inner))
+  # a font colour replaces pillar's own colours (e.g. grey digits, red NA)
+  recolour <- !is.na(s$font$color)
+  text[recolour] <- cli::ansi_strip(text[recolour])
+  pillar::new_ornament(style_cells(text, s, value_width, general), width = width, align = "left")
 }
 
 # The column type: the data's, marked with "~" as it is styled, e.g. <dbl~>.
