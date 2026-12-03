@@ -34,7 +34,7 @@ x <- new_style(
 x
 ```
 
-In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underlines and strikethrough, and alignment as padding. Borders are kept but not drawn. Elements with a note are marked with `*`, and the notes are listed below. See [how styles are printed](styles.html#how-styles-are-printed) for the details.
+In a colour-capable console the values are drawn with their styles: font colour, fill, bold, italic, underlines and strikethrough, and alignment as padding. Borders are kept but not drawn. Elements with a note are marked with `*`, and the notes are listed below. See [how styles are printed](https://krisanata.github.io/stylish/articles/styles.html#how-styles-are-printed) for the details.
 
 Other kinds of data work the same way, and keep their own behaviour.
 
@@ -64,7 +64,7 @@ add_style(x, font = list(italic = TRUE))
 
 A styled vector computes like its data, and keeps each value's style through dplyr verbs.
 
-```{r dplyr, message = FALSE}
+```{r dplyr, message = FALSE, eval = requireNamespace("dplyr", quietly = TRUE)}
 library(dplyr)
 
 df <- tibble(id = 1:3, value = x)
@@ -74,8 +74,8 @@ mean(df$value)
 
 ## Learn more
 
-* [Setting and changing styles](styles.html): the style hierarchy, setting and changing styles, and other styles.
-* [Notes and threads](notes.html): notes, threads and replies.
-* [Computing and working with data frames](dplyr.html): computing with styled vectors, and conditional styling in tibbles.
-* [Extending stylish](extending.html): custom rules for combining styles, with S7 subclasses.
+* [Setting and changing styles](https://krisanata.github.io/stylish/articles/styles.html): the style hierarchy, setting and changing styles, and other styles.
+* [Notes and threads](https://krisanata.github.io/stylish/articles/notes.html): notes, threads and replies.
+* [Computing and working with data frames](https://krisanata.github.io/stylish/articles/dplyr.html): computing with styled vectors, and conditional styling in tibbles.
+* [Extending stylish](https://krisanata.github.io/stylish/articles/extending.html): custom rules for combining styles, with S7 subclasses.
 

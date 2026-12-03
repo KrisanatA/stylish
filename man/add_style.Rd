@@ -48,8 +48,10 @@ y <- add_style(x, cell = list(fill = "yellow"))
 y$font$bold
 y$cell$fill
 
+\dontshow{if (requireNamespace("dplyr", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # highlight the values above 5
 dplyr::if_else(x > 5, add_style(x, cell = list(fill = "yellow")), x)
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=new_style]{new_style()}} to replace every style, \code{\link[=style]{style()}} to change a

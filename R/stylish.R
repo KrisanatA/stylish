@@ -211,6 +211,7 @@ new_style <- function(x, font = list(), cell = list(), note = NULL, other = list
 #' y$font$bold
 #' y$cell$fill
 #'
+#' @examplesIf requireNamespace("dplyr", quietly = TRUE)
 #' # highlight the values above 5
 #' dplyr::if_else(x > 5, add_style(x, cell = list(fill = "yellow")), x)
 #' @export
